@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.0.5] - 2026-12-16
+
+### Removed
+
+- Removed the pet system, including desktop companions, pet progression, speech and reminders, custom pet installation, settings, and bundled sprite assets.
+
+### Fixed
+
+- Use the shared provider capability check for memory extraction so supported providers are not excluded by a separate allowlist.
+- Fixed the generated Homebrew cask formatting to satisfy `brew style` (`Cask/StanzaGrouping`) rules, and improved Homebrew tap publishing after desktop releases.
+
 ## [2.0.5-beta.1] - 2026-11-20
 
 ### Removed
