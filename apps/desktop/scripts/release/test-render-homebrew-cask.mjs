@@ -36,14 +36,11 @@ try {
   }
 
   const cask = fs.readFileSync(caskPath, "utf8");
-  assert.match(cask, /on_arm do/);
-  assert.match(cask, /sha256 "arm-sha"/);
-  assert.match(cask, /codux-macos-aarch64\.dmg/);
-  assert.match(cask, /https:\/\/github\.com\/example\/codux\/releases/);
+  assert.match(
+    cask,
+    /on_arm do\n    sha256 "arm-sha"\n\n    url "https:\/\/github\.com\/example\/codux\/releases\/download\/v#\{version\}\/codux-macos-aarch64\.dmg"\n  end\n  on_intel do\n    sha256 "intel-sha"\n\n    url "https:\/\/github\.com\/example\/codux\/releases\/download\/v#\{version\}\/codux-macos-x86_64\.dmg"\n  end/,
+  );
   assert.doesNotMatch(cask, /codux-#\{version\}-macos-aarch64\.dmg/);
-  assert.match(cask, /on_intel do/);
-  assert.match(cask, /sha256 "intel-sha"/);
-  assert.match(cask, /codux-macos-x86_64\.dmg/);
   assert.doesNotMatch(cask, /codux-#\{version\}-macos-x86_64\.dmg/);
   assert.doesNotMatch(cask, /macos-universal-formal/);
 } finally {
