@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.0.7] - 2026-12-16
+
+### Changed
+
+- Simplified desktop release workflows by merging `build` and `package` into a single `build-and-package` stage and inlining Homebrew tap publishing into `release-gpui.yml`.
+- Switched macOS CI runners from `macos-26` to `macos-15` and rewrote English and Chinese READMEs for the streamlined standalone repository.
+
+### Removed
+
+- Dropped macOS Intel (`x86_64-apple-darwin` / `macos-x86_64`) build, release, and Homebrew cask support; macOS releases now target Apple Silicon (`arm64`) only.
+- Removed redundant `release-homebrew.yml` and `build-desktop-test.yml` workflows, unused documentation images, and leftover dead code warnings across the workspace.
+
+### Fixed
+
+- Fixed the Windows build smoke check in `tools/build-windows.ps1` to use `tool-memory-injection` after SSH manager removal.
+
 ## [2.0.6] - 2026-12-16
 
 ### Added

@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+## [2.0.7] - 2026-12-16
+
+### 调整
+
+- 精简桌面端发布流程：将 `release-gpui.yml` 中的 `build` 与 `package` 合并为单阶段 `build-and-package`，并将 Homebrew Tap 推送内联进同一工作流。
+- 将 macOS CI Runner 从 `macos-26` 切换为 `macos-15`，并重写中英文 README 以匹配当前精简后的独立仓库。
+
+### 移除
+
+- 移除 macOS Intel（`x86_64-apple-darwin` / `macos-x86_64`）构建、发布与 Homebrew Cask 支持，macOS 仅保留 Apple Silicon（`arm64`）。
+- 删除冗余的 `release-homebrew.yml` 和 `build-desktop-test.yml` 工作流、未使用的文档配图，以及工作区残留的死代码警告。
+
+### 修复
+
+- 修复 `tools/build-windows.ps1` 在移除 SSH 管理器后仍调用 `ssh-list-profiles` 导致 Windows smoke 检查失败的问题。
+
 ## [2.0.6] - 2026-12-16
 
 ### 新增
