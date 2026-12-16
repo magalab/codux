@@ -45,7 +45,6 @@ class HomeController extends ChangeNotifier with WidgetsBindingObserver {
   late final TerminalInputBatcher _terminalInputBatcher;
   late final TerminalInputReliableSender _terminalInputSender;
   late final RemoteNetworkRouteRefreshController _networkRouteRefreshController;
-  late final LocalVoiceRecognitionService _voiceService;
   RemoteTransport? _activeTransport;
   Completer<void>? _terminalUploadCompletion;
   final TerminalViewportController _terminalViewportController =
@@ -132,7 +131,6 @@ class HomeController extends ChangeNotifier with WidgetsBindingObserver {
   bool _aiStatsLoading = false;
   bool _showProjectForm = false;
   bool _showFilePicker = false;
-  bool _showVoiceOverlay = false;
   bool _filePickerLoading = false;
   ProjectFormMode _projectFormMode = ProjectFormMode.add;
   String _filePickerMode = 'projectForm';
@@ -149,7 +147,6 @@ class HomeController extends ChangeNotifier with WidgetsBindingObserver {
   String? _gitDiffPath;
   List<AISessionRecord> _aiSessions = const [];
   String? _aiSessionsProjectId;
-  List<RemoteSshProfile> _sshProfiles = const [];
   String? _toastMessage;
   String? _blockingLoadingMessage;
   bool _projectFilesLoading = false;
@@ -426,9 +423,6 @@ class HomeController extends ChangeNotifier with WidgetsBindingObserver {
         CoduxLog.warn('[codux-flutter-network] listen failed $error');
       },
     );
-    _voiceService = LocalVoiceRecognitionService(
-      onLog: (message) => CoduxLog.info('[codux-flutter-voice] $message'),
-    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _startNetworkRouteRefresh();
@@ -466,7 +460,6 @@ class HomeController extends ChangeNotifier with WidgetsBindingObserver {
       StateError('Terminal upload cancelled'),
     );
     _terminalUploadCompletion = null;
-    _voiceService.dispose();
     _terminalRepaint.dispose();
     _terminalOutputController.dispose();
     unawaited(_closeActiveTransport());
@@ -499,10 +492,6 @@ class HomeController extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     if (state == AppLifecycleState.inactive) {
-      return;
-    }
-    if (state == AppLifecycleState.paused && _showVoiceOverlay) {
-      CoduxLog.info('[codux-flutter-lifecycle] pause ignored for voice input');
       return;
     }
     if (state == AppLifecycleState.detached) {
@@ -755,7 +744,6 @@ class HomeController extends ChangeNotifier with WidgetsBindingObserver {
       gitStatus: _remoteRuntime.selectedGitStatus,
       currentSessions: _currentAIStats?.currentSessions ?? const [],
       aiSessions: _aiSessions,
-      sshProfiles: _sshProfiles,
       projectFilesPath: _projectFilesPath,
       projectFilesParent: _projectFilesParent,
       projectFileEntries: _projectFileEntries,

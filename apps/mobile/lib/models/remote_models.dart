@@ -620,30 +620,6 @@ class AISessionRecord {
   );
 }
 
-/// One saved SSH profile from `ssh.list` — mirrors the shared
-/// `RemoteSshProfileSummary` DTO. The host owns the profiles; no secrets.
-class RemoteSshProfile {
-  const RemoteSshProfile({
-    required this.id,
-    required this.name,
-    required this.endpoint,
-    required this.credential,
-  });
-
-  final String id;
-  final String name;
-  final String endpoint;
-  final String credential;
-
-  factory RemoteSshProfile.fromJson(Map<String, dynamic> json) =>
-      RemoteSshProfile(
-        id: '${json['id'] ?? ''}',
-        name: '${json['name'] ?? ''}',
-        endpoint: '${json['endpoint'] ?? ''}',
-        credential: '${json['credential'] ?? ''}',
-      );
-}
-
 class AIStatsInfo {
   const AIStatsInfo({
     required this.projectName,

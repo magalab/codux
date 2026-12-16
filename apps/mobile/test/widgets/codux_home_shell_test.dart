@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:codux_flutter/models/remote_models.dart';
-import 'package:codux_flutter/services/local_voice_recognition_service.dart';
 import 'package:codux_flutter/theme/app_theme.dart';
 import 'package:codux_flutter/widgets/components/codux_home_shell.dart';
 import 'package:flutter/material.dart';
@@ -112,8 +109,6 @@ CoduxHomeShell _shell({
       onOpenFilePickerHome: () {},
       onOpenFilePickerRoot: () {},
       onOpenFilePickerVolumes: () {},
-      onCloseVoice: () {},
-      onSendVoiceText: (_) {},
       onCloseFileEditor: () {},
       onEditFile: () {},
       onSaveFile: () {},
@@ -137,8 +132,6 @@ CoduxHomeOverlayState _overlayState({String? toastMessage}) {
     filePickerParent: null,
     filePickerEntries: const <RemoteFileEntry>[],
     filePickerLoading: false,
-    showVoiceOverlay: false,
-    voiceService: const _FakeVoiceRecognitionService(),
     editingFilePath: null,
     fileEditorController: TextEditingController(),
     fileEditorLoading: false,
@@ -148,23 +141,4 @@ CoduxHomeOverlayState _overlayState({String? toastMessage}) {
     blockingLoadingMessage: null,
     toastMessage: toastMessage,
   );
-}
-
-class _FakeVoiceRecognitionService implements VoiceRecognitionService {
-  const _FakeVoiceRecognitionService();
-
-  @override
-  Stream<double> get amplitudes => const Stream<double>.empty();
-
-  @override
-  Future<void> cancel() async {}
-
-  @override
-  Future<void> prepare({VoiceProgress? onProgress}) async {}
-
-  @override
-  Future<void> start({VoiceProgress? onProgress}) async {}
-
-  @override
-  Future<String> stopAndRecognize() async => '';
 }

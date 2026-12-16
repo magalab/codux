@@ -9,7 +9,6 @@ class WorkspaceShellData {
     required this.gitStatus,
     required this.currentSessions,
     required this.aiSessions,
-    required this.sshProfiles,
     required this.projectFilesPath,
     required this.projectFilesParent,
     required this.projectFileEntries,
@@ -23,7 +22,6 @@ class WorkspaceShellData {
   final RemoteGitStatusInfo? gitStatus;
   final List<AIStatsSessionInfo> currentSessions;
   final List<AISessionRecord> aiSessions;
-  final List<RemoteSshProfile> sshProfiles;
   final String projectFilesPath;
   final String? projectFilesParent;
   final List<RemoteFileEntry> projectFileEntries;

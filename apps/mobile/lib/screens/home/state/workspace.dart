@@ -281,36 +281,6 @@ extension _HomePageWorkspace on HomeController {
     _send(_projectController.aiSessionRemoveEnvelope(project, session.id));
   }
 
-  void _requestSshProfiles() {
-    _send(_projectController.sshListEnvelope());
-  }
-
-  /// Add/update a saved SSH profile on the host; the host replies with a fresh
-  /// ssh.list which refreshes the panel.
-  void _sshUpsert(Map<String, dynamic> fields) {
-    _send(_projectController.sshUpsertEnvelope(fields));
-  }
-
-  void _sshRemove(String id) {
-    _send(_projectController.sshRemoveEnvelope(id));
-  }
-
-  void _handleSshListResult(Object? payload) {
-    if (payload is! Map) return;
-    final profiles = payload['profiles'];
-    if (profiles is! List) return;
-    if (!mounted) return;
-    _applyState(() {
-      _sshProfiles = profiles
-          .whereType<Map>()
-          .map(
-            (item) =>
-                RemoteSshProfile.fromJson(Map<String, dynamic>.from(item)),
-          )
-          .toList();
-    });
-  }
-
   void _requestGitDiff(String path) {
     _applyState(() {
       _gitDiffPath = path;
@@ -356,11 +326,6 @@ extension _HomePageWorkspace on HomeController {
   void _showReviewMode() {
     _applyState(() => _workspaceMode = WorkspaceMode.review);
     _requestGitStatus();
-  }
-
-  void _showSshMode() {
-    _applyState(() => _workspaceMode = WorkspaceMode.ssh);
-    _requestSshProfiles();
   }
 
   void _showGitMode() {

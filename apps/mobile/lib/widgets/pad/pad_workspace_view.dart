@@ -36,16 +36,12 @@ class PadWorkspaceView extends StatelessWidget {
       controller.onGitAction;
   VoidCallback get onRefreshGit => controller.onRefreshGit;
   VoidCallback get onRefreshLists => controller.onRefreshLists;
-  void Function(Map<String, dynamic> fields) get onSshUpsert =>
-      controller.onSshUpsert;
-  ValueChanged<String> get onSshRemove => controller.onSshRemove;
   List<AISessionRecord> get aiSessions => controller.aiSessions;
   ValueChanged<AISessionRecord> get onOpenSession => controller.onOpenSession;
   ValueChanged<AISessionRecord> get onRenameSession =>
       controller.onRenameSession;
   ValueChanged<AISessionRecord> get onDeleteSession =>
       controller.onDeleteSession;
-  List<RemoteSshProfile> get sshProfiles => controller.sshProfiles;
   RemoteGitDiff? get gitDiff => controller.gitDiff;
   String? get reviewSelectedPath => controller.reviewSelectedPath;
   ValueChanged<String> get onSelectReviewFile => controller.onSelectReviewFile;
@@ -69,7 +65,6 @@ class PadWorkspaceView extends StatelessWidget {
   VoidCallback get onShowStats => controller.onShowStats;
   VoidCallback get onShowFiles => controller.onShowFiles;
   VoidCallback get onShowReview => controller.onShowReview;
-  VoidCallback get onShowSsh => controller.onShowSsh;
   VoidCallback get onShowGit => controller.onShowGit;
   VoidCallback get onEditProject => controller.onEditProject;
   VoidCallback get onAddProject => controller.onAddProject;
@@ -164,7 +159,6 @@ class PadWorkspaceView extends StatelessWidget {
         workspaceMode == WorkspaceMode.files ||
         workspaceMode == WorkspaceMode.stats ||
         workspaceMode == WorkspaceMode.review ||
-        workspaceMode == WorkspaceMode.ssh ||
         workspaceMode == WorkspaceMode.git;
     return ColoredBox(
       color: PadColors.bg,
@@ -180,7 +174,6 @@ class PadWorkspaceView extends StatelessWidget {
               onShowStats: onShowStats,
               onShowFiles: onShowFiles,
               onShowReview: onShowReview,
-              onShowSsh: onShowSsh,
               onShowGit: onShowGit,
             ),
             Expanded(
@@ -264,9 +257,6 @@ class PadWorkspaceView extends StatelessWidget {
                         gitStatus: gitStatus,
                         onGitAction: onGitAction,
                         onRefreshGit: onRefreshGit,
-                        onSshUpsert: onSshUpsert,
-                        onSshRemove: onSshRemove,
-                        sshProfiles: sshProfiles,
                         reviewSelectedPath: reviewSelectedPath,
                         onSelectReviewFile: onSelectReviewFile,
                         projectFilesPath: projectFilesPath,

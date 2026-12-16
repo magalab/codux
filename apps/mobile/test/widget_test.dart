@@ -2262,12 +2262,13 @@ void main() {
     pending.complete();
   });
 
-  test('mobile languages match Mac language count', () {
-    expect(LocaleChoices.all.length, 11);
+  test('mobile languages match desktop zh-Hans and en support', () {
+    expect(LocaleChoices.all.length, 3);
     expect(LocaleChoices.byId('zh-CN').id, 'simplifiedChinese');
+    expect(LocaleChoices.byId('zh-TW').id, 'simplifiedChinese');
     expect(LocaleChoices.byId('en-US').id, 'english');
-    expect(tr('settings.title', 'traditionalChinese'), '設定');
-    expect(tr('settings.title', 'japanese'), '設定');
+    expect(tr('settings.title', 'simplifiedChinese'), '设置');
+    expect(tr('settings.title', 'english'), 'Settings');
   });
 
   test('all mobile locales cover the English string catalog', () {

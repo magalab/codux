@@ -29,13 +29,10 @@ class WorkspaceController {
     required this.onGitAction,
     required this.onRefreshGit,
     required this.onRefreshLists,
-    required this.onSshUpsert,
-    required this.onSshRemove,
     required this.aiSessions,
     required this.onOpenSession,
     required this.onRenameSession,
     required this.onDeleteSession,
-    required this.sshProfiles,
     required this.gitDiff,
     required this.reviewSelectedPath,
     required this.onSelectReviewFile,
@@ -58,7 +55,6 @@ class WorkspaceController {
     required this.onShowStats,
     required this.onShowFiles,
     required this.onShowReview,
-    required this.onShowSsh,
     required this.onShowGit,
     required this.onEditProject,
     required this.onAddProject,
@@ -100,13 +96,10 @@ class WorkspaceController {
   final VoidCallback onRefreshGit;
   /// Force-refetch worktrees + AI sessions from the host (pad sidebar pull-to-refresh).
   final VoidCallback onRefreshLists;
-  final void Function(Map<String, dynamic> fields) onSshUpsert;
-  final ValueChanged<String> onSshRemove;
   final List<AISessionRecord> aiSessions;
   final ValueChanged<AISessionRecord> onOpenSession;
   final ValueChanged<AISessionRecord> onRenameSession;
   final ValueChanged<AISessionRecord> onDeleteSession;
-  final List<RemoteSshProfile> sshProfiles;
   final RemoteGitDiff? gitDiff;
   final String? reviewSelectedPath;
   final ValueChanged<String> onSelectReviewFile;
@@ -129,7 +122,6 @@ class WorkspaceController {
   final VoidCallback onShowStats;
   final VoidCallback onShowFiles;
   final VoidCallback onShowReview;
-  final VoidCallback onShowSsh;
   final VoidCallback onShowGit;
   final VoidCallback onEditProject;
   final VoidCallback onAddProject;

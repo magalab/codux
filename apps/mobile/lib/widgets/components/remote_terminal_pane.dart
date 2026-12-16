@@ -44,7 +44,6 @@ class RemoteTerminalPane extends StatefulWidget {
     required this.onPaste,
     required this.onCopy,
     required this.onUpload,
-    required this.onVoiceInput,
     required this.handedAway,
     required this.onTakeOver,
   });
@@ -79,7 +78,6 @@ class RemoteTerminalPane extends StatefulWidget {
   final VoidCallback onPaste;
   final VoidCallback onCopy;
   final VoidCallback onUpload;
-  final VoidCallback onVoiceInput;
   // Handoff: the desktop (or another device) currently owns this session. Show a
   // placeholder instead of the live terminal; onTakeOver reclaims it to here.
   final bool handedAway;
@@ -286,7 +284,6 @@ class _RemoteTerminalPaneState extends State<RemoteTerminalPane> {
                       onPaste: widget.onPaste,
                       onCopy: widget.onCopy,
                       onUpload: widget.onUpload,
-                      onVoiceInput: widget.onVoiceInput,
                     ),
                   ),
               ],

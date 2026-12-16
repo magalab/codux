@@ -118,7 +118,6 @@ RemoteTerminalPane _pane({ValueChanged<String>? onSendKey}) {
     onPaste: () {},
     onCopy: () {},
     onUpload: () {},
-    onVoiceInput: () {},
     handedAway: false,
     onTakeOver: () {},
   );

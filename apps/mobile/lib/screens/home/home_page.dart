@@ -23,7 +23,6 @@ import 'home_runtime_coordinator.dart';
 import '../settings_screen.dart';
 import '../../services/log_service.dart';
 import '../../services/log_export_service.dart';
-import '../../services/local_voice_recognition_service.dart';
 import '../../services/mobile_settings_controller.dart';
 import '../../services/connection_status_presenter.dart';
 import '../../services/device_selection_service.dart';
@@ -195,8 +194,6 @@ class _CoduxHomePageState extends State<CoduxHomePage>
               filePickerParent: c._filePickerParent,
               filePickerEntries: c._filePickerEntries,
               filePickerLoading: c._filePickerLoading,
-              showVoiceOverlay: c._showVoiceOverlay,
-              voiceService: c._voiceService,
               // On the pad the editor renders inline in the center pane, so the
               // bottom-sheet overlay is suppressed there to avoid a double editor.
               editingFilePath: media.size.width >= _padLayoutMinWidth
@@ -234,12 +231,6 @@ class _CoduxHomePageState extends State<CoduxHomePage>
               onOpenFilePickerRoot: () => c._openRemoteFilePicker('/'),
               onOpenFilePickerVolumes: () =>
                   c._openRemoteFilePicker('/Volumes'),
-              onCloseVoice: () =>
-                  c._applyState(() => c._showVoiceOverlay = false),
-              onSendVoiceText: (text) {
-                c._insertTerminalText(text);
-                c._applyState(() => c._showVoiceOverlay = false);
-              },
               onCloseFileEditor: () =>
                   c._applyState(() => c._editingFilePath = null),
               onEditFile: c._beginEditingFile,
@@ -417,7 +408,6 @@ class _CoduxHomePageState extends State<CoduxHomePage>
       onPaste: c._pasteToTerminal,
       onCopy: c._copyTerminalSelection,
       onUpload: c._chooseUploadForTerminal,
-      onVoiceInput: c._startVoiceInput,
       handedAway: c._remoteHandedAway,
       onTakeOver: () => c._takeOverTerminalViewport(),
     );
@@ -449,14 +439,10 @@ class _CoduxHomePageState extends State<CoduxHomePage>
           c._toggleWorkspaceTool(WorkspaceMode.stats, c._requestAIStats),
       onShowFiles: c._showFilesMode,
       onShowReview: c._showReviewMode,
-      onShowSsh: () =>
-          c._toggleWorkspaceTool(WorkspaceMode.ssh, c._showSshMode),
       onShowGit: () =>
           c._toggleWorkspaceTool(WorkspaceMode.git, c._showGitMode),
       onGitAction: (op, args) => c._gitAction(op, args: args),
       onRefreshGit: c._requestGitStatus,
-      onSshUpsert: c._sshUpsert,
-      onSshRemove: c._sshRemove,
       gitDiff: c._gitDiff,
       reviewSelectedPath: c._gitDiffPath,
       onSelectReviewFile: c._openReviewFile,

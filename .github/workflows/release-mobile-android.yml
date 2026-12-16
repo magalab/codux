@@ -164,7 +164,7 @@ jobs:
         working-directory: apps/mobile
         run: flutter build apk --release --target-platform android-arm64 --dart-define=CODUX_LOG_LEVEL=warn
 
-      - name: Prepare release assets and notes
+      - name: Prepare release assets
         env:
           RELEASE_VERSION: ${{ steps.release.outputs.version }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
@@ -179,11 +179,6 @@ jobs:
             cd dist/mobile
             sha256sum "Codux-Mobile-${RELEASE_VERSION}-arm64-v8a.apk" > SHA256SUMS.txt
           )
-          bash apps/mobile/scripts/release/build-release-notes.sh \
-            "$RELEASE_VERSION" \
-            dist/mobile/release-notes.md \
-            apps/mobile/CHANGELOG.md \
-            apps/mobile/CHANGELOG.zh-CN.md
 
       - name: Publish GitHub Release
         env:
@@ -196,13 +191,12 @@ jobs:
             gh release edit "$RELEASE_TAG" \
               --repo "$GITHUB_REPOSITORY" \
               --title "Codux Mobile $RELEASE_VERSION" \
-              --notes-file dist/mobile/release-notes.md \
               --latest=false
           else
             gh release create "$RELEASE_TAG" \
               --repo "$GITHUB_REPOSITORY" \
               --title "Codux Mobile $RELEASE_VERSION" \
-              --notes-file dist/mobile/release-notes.md \
+              --generate-notes \
               --latest=false
           fi
           gh release upload "$RELEASE_TAG" \

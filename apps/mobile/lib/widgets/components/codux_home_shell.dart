@@ -5,13 +5,11 @@ import 'package:flutter/material.dart';
 
 import '../../models/remote_models.dart';
 import '../../screens/scanner_screen.dart';
-import '../../services/local_voice_recognition_service.dart';
 import 'app_toast.dart';
 import 'pairing_overlay.dart';
 import 'project_files_panel.dart';
 import 'project_form_overlay.dart';
 import 'remote_file_picker.dart';
-import 'voice_input_overlay.dart';
 
 class CoduxHomeShell extends StatelessWidget {
   const CoduxHomeShell({
@@ -95,14 +93,6 @@ class CoduxHomeShell extends StatelessWidget {
                 onOpenHome: actions.onOpenFilePickerHome,
                 onOpenRoot: actions.onOpenFilePickerRoot,
                 onOpenVolumes: actions.onOpenFilePickerVolumes,
-              ),
-            if (overlays.showVoiceOverlay)
-              VoiceInputOverlay(
-                topInset: metrics.topInset,
-                bottomInset: metrics.bottomInset,
-                service: overlays.voiceService,
-                onClose: actions.onCloseVoice,
-                onSend: actions.onSendVoiceText,
               ),
             if (overlays.editingFilePath != null)
               FileEditorOverlay(
@@ -215,8 +205,6 @@ class CoduxHomeOverlayState {
     required this.filePickerParent,
     required this.filePickerEntries,
     required this.filePickerLoading,
-    required this.showVoiceOverlay,
-    required this.voiceService,
     required this.editingFilePath,
     required this.fileEditorController,
     required this.fileEditorLoading,
@@ -241,8 +229,6 @@ class CoduxHomeOverlayState {
   final String? filePickerParent;
   final List<RemoteFileEntry> filePickerEntries;
   final bool filePickerLoading;
-  final bool showVoiceOverlay;
-  final VoiceRecognitionService voiceService;
   final String? editingFilePath;
   final TextEditingController fileEditorController;
   final bool fileEditorLoading;
@@ -273,8 +259,6 @@ class CoduxHomeShellActions {
     required this.onOpenFilePickerHome,
     required this.onOpenFilePickerRoot,
     required this.onOpenFilePickerVolumes,
-    required this.onCloseVoice,
-    required this.onSendVoiceText,
     required this.onCloseFileEditor,
     required this.onEditFile,
     required this.onSaveFile,
@@ -298,8 +282,6 @@ class CoduxHomeShellActions {
   final VoidCallback onOpenFilePickerHome;
   final VoidCallback onOpenFilePickerRoot;
   final VoidCallback onOpenFilePickerVolumes;
-  final VoidCallback onCloseVoice;
-  final ValueChanged<String> onSendVoiceText;
   final VoidCallback onCloseFileEditor;
   final VoidCallback onEditFile;
   final VoidCallback onSaveFile;

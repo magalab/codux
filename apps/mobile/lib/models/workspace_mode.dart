@@ -7,5 +7,4 @@ enum WorkspaceMode {
   files,
   git,
   review,
-  ssh,
 }

@@ -13,7 +13,6 @@ class Toolbar extends StatefulWidget {
     required this.onPaste,
     required this.onCopy,
     required this.onUpload,
-    required this.onVoiceInput,
     required this.applicationCursor,
     required this.keyboardVisible,
     required this.uploading,
@@ -25,7 +24,6 @@ class Toolbar extends StatefulWidget {
   final VoidCallback onPaste;
   final VoidCallback onCopy;
   final VoidCallback onUpload;
-  final VoidCallback onVoiceInput;
   final bool applicationCursor;
   final bool keyboardVisible;
   final bool uploading;
@@ -78,12 +76,6 @@ class _ToolbarState extends State<Toolbar> {
         label: 'tab',
         kind: _ToolKind.special,
         onTap: () => _send('tab'),
-      ),
-      _ToolItem(
-        icon: Icons.mic_none_rounded,
-        label: prefs.t('toolbar.voice'),
-        kind: _ToolKind.special,
-        onTap: widget.onVoiceInput,
       ),
       _ToolItem(
         icon: Icons.content_copy_rounded,

@@ -18,7 +18,6 @@ class PadTopBar extends StatelessWidget {
     required this.onShowStats,
     required this.onShowFiles,
     required this.onShowReview,
-    required this.onShowSsh,
     required this.onShowGit,
   });
 
@@ -29,7 +28,6 @@ class PadTopBar extends StatelessWidget {
   final VoidCallback onShowStats;
   final VoidCallback onShowFiles;
   final VoidCallback onShowReview;
-  final VoidCallback onShowSsh;
   final VoidCallback onShowGit;
 
   @override
@@ -85,7 +83,6 @@ class PadTopBar extends StatelessWidget {
             accent: accent,
             onStats: onShowStats,
             onFiles: onShowFiles,
-            onSsh: onShowSsh,
             onGit: onShowGit,
           ),
         ],
@@ -155,7 +152,6 @@ class _HeaderActions extends StatelessWidget {
     required this.accent,
     required this.onStats,
     required this.onFiles,
-    required this.onSsh,
     required this.onGit,
   });
 
@@ -163,7 +159,6 @@ class _HeaderActions extends StatelessWidget {
   final Color accent;
   final VoidCallback onStats;
   final VoidCallback onFiles;
-  final VoidCallback onSsh;
   final VoidCallback onGit;
 
   @override
@@ -176,12 +171,6 @@ class _HeaderActions extends StatelessWidget {
           active: mode == WorkspaceMode.stats,
           accent: accent,
           onTap: onStats,
-        ),
-        _HeaderIconButton(
-          icon: Icons.key_rounded,
-          active: mode == WorkspaceMode.ssh,
-          accent: accent,
-          onTap: onSsh,
         ),
         _HeaderIconButton(
           icon: Icons.account_tree_rounded,

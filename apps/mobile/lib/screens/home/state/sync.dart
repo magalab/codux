@@ -343,7 +343,6 @@ extension _HomePageSync on HomeController {
     _requestGitStatus();
     _refreshAIStats();
     _requestAISessions(force: true);
-    _requestSshProfiles();
   }
 
   void _rebuildCurrentTerminal() {

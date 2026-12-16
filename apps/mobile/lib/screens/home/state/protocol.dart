@@ -177,8 +177,6 @@ extension _HomePageProtocol on HomeController {
           _handleGitRead(message.payload);
         case final type when type == RemoteMessageType.aiSessionResult:
           _handleAISessionResult(message.payload);
-        case final type when type == RemoteMessageType.sshListResult:
-          _handleSshListResult(message.payload);
         case final type when type == RemoteMessageType.fileRead:
           _handleFileRead(message);
         case final type when type == RemoteMessageType.fileWritten:
