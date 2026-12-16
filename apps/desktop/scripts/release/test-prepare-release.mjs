@@ -29,10 +29,7 @@ assert.match(
   notes,
   /\| \[`codux-macos-aarch64\.dmg`\]\(https:\/\/github\.com\/magalab\/codux\/releases\/latest\/download\/codux-macos-aarch64\.dmg\) \| Apple Silicon Mac stable release \| Apple Silicon Mac 正式版本 \|/,
 );
-assert.match(
-  notes,
-  /\| \[`codux-macos-x86_64\.dmg`\]\(https:\/\/github\.com\/magalab\/codux\/releases\/latest\/download\/codux-macos-x86_64\.dmg\) \| Intel Mac stable release \| Intel Mac 正式版本 \|/,
-);
+assert.doesNotMatch(notes, /codux-macos-x86_64/);
 assert.match(
   notes,
   /\| \[`codux-windows-x86_64-setup\.exe`\]\(https:\/\/github\.com\/magalab\/codux\/releases\/latest\/download\/codux-windows-x86_64-setup\.exe\) \| Windows 64-bit installer \| Windows 64 位安装包 \|/,
@@ -40,10 +37,6 @@ assert.match(
 assert.match(
   notes,
   /\| \[`codux-macos-aarch64`\]\(https:\/\/github\.com\/magalab\/codux\/releases\/latest\/download\/codux-macos-aarch64\) \| Apple Silicon Mac headless agent \| Apple Silicon Mac 主机端 \|/,
-);
-assert.match(
-  notes,
-  /\| \[`codux-macos-x86_64`\]\(https:\/\/github\.com\/magalab\/codux\/releases\/latest\/download\/codux-macos-x86_64\) \| Intel Mac headless agent \| Intel Mac 主机端 \|/,
 );
 assert.match(
   notes,

@@ -18,7 +18,6 @@ try {
       "apps/desktop/scripts/release/render-homebrew-cask.mjs",
       "v1.8.0",
       "arm-sha",
-      "intel-sha",
       caskPath,
     ],
     {
@@ -38,10 +37,12 @@ try {
   const cask = fs.readFileSync(caskPath, "utf8");
   assert.match(
     cask,
-    /on_arm do\n    sha256 "arm-sha"\n\n    url "https:\/\/github\.com\/example\/codux\/releases\/download\/v#\{version\}\/codux-macos-aarch64\.dmg"\n  end\n  on_intel do\n    sha256 "intel-sha"\n\n    url "https:\/\/github\.com\/example\/codux\/releases\/download\/v#\{version\}\/codux-macos-x86_64\.dmg"\n  end/,
+    /version "1\.8\.0"\n  sha256 "arm-sha"\n\n  url "https:\/\/github\.com\/example\/codux\/releases\/download\/v#\{version\}\/codux-macos-aarch64\.dmg"/,
   );
+  assert.match(cask, /depends_on arch: :arm64\n  depends_on macos: :sonoma/);
+  assert.doesNotMatch(cask, /on_intel/);
+  assert.doesNotMatch(cask, /codux-macos-x86_64\.dmg/);
   assert.doesNotMatch(cask, /codux-#\{version\}-macos-aarch64\.dmg/);
-  assert.doesNotMatch(cask, /codux-#\{version\}-macos-x86_64\.dmg/);
   assert.doesNotMatch(cask, /macos-universal-formal/);
 } finally {
   fs.rmSync(tempDir, { recursive: true, force: true });

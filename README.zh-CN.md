@@ -104,7 +104,6 @@ brew install --cask magalab/tap/codux
 | 平台 | 下载 |
 | :--- | :--- |
 | macOS · Apple 芯片 | [`codux-macos-aarch64.dmg`](https://github.com/magalab/codux/releases/latest/download/codux-macos-aarch64.dmg) |
-| macOS · Intel | [`codux-macos-x86_64.dmg`](https://github.com/magalab/codux/releases/latest/download/codux-macos-x86_64.dmg) |
 | Windows 11 · x64 | [`codux-windows-x86_64-setup.exe`](https://github.com/magalab/codux/releases/latest/download/codux-windows-x86_64-setup.exe) |
 
 ### 主机端（`codux-agent`）
@@ -118,7 +117,6 @@ curl -fsSL https://raw.githubusercontent.com/magalab/codux/main/apps/agent/scrip
 | 平台 | 下载 |
 | :--- | :--- |
 | macOS · Apple 芯片 | [`codux-macos-aarch64`](https://github.com/magalab/codux/releases/latest/download/codux-macos-aarch64) |
-| macOS · Intel | [`codux-macos-x86_64`](https://github.com/magalab/codux/releases/latest/download/codux-macos-x86_64) |
 | Linux · arm64 | [`codux-linux-aarch64`](https://github.com/magalab/codux/releases/latest/download/codux-linux-aarch64) |
 | Linux · x64 | [`codux-linux-x86_64`](https://github.com/magalab/codux/releases/latest/download/codux-linux-x86_64) |
 | Windows · x64 | [`codux-windows-x86_64.exe`](https://github.com/magalab/codux/releases/latest/download/codux-windows-x86_64.exe) |
@@ -142,8 +140,8 @@ curl -fsSL https://raw.githubusercontent.com/magalab/codux/main/apps/agent/scrip
 
 ## 系统要求
 
-- **桌面端**：macOS 14.0 (Sonoma)+ 或 Windows 11
-- **主机端（`codux-agent`）**：macOS、Linux 或 Windows（`x86_64` / `arm64`）
+- **桌面端**：macOS 14.0 (Sonoma)+（Apple 芯片）或 Windows 11
+- **主机端（`codux-agent`）**：macOS（Apple 芯片）、Linux（`x86_64` / `arm64`）或 Windows（`x86_64`）
 
 ## 从源码构建
 

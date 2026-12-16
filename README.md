@@ -104,7 +104,6 @@ Or download installers directly from [GitHub Releases](https://github.com/magala
 | Platform | Download |
 | :--- | :--- |
 | macOS · Apple Silicon | [`codux-macos-aarch64.dmg`](https://github.com/magalab/codux/releases/latest/download/codux-macos-aarch64.dmg) |
-| macOS · Intel | [`codux-macos-x86_64.dmg`](https://github.com/magalab/codux/releases/latest/download/codux-macos-x86_64.dmg) |
 | Windows 11 · x64 | [`codux-windows-x86_64-setup.exe`](https://github.com/magalab/codux/releases/latest/download/codux-windows-x86_64-setup.exe) |
 
 ### Headless Host (`codux-agent`)
@@ -118,7 +117,6 @@ curl -fsSL https://raw.githubusercontent.com/magalab/codux/main/apps/agent/scrip
 | Platform | Download |
 | :--- | :--- |
 | macOS · Apple Silicon | [`codux-macos-aarch64`](https://github.com/magalab/codux/releases/latest/download/codux-macos-aarch64) |
-| macOS · Intel | [`codux-macos-x86_64`](https://github.com/magalab/codux/releases/latest/download/codux-macos-x86_64) |
 | Linux · arm64 | [`codux-linux-aarch64`](https://github.com/magalab/codux/releases/latest/download/codux-linux-aarch64) |
 | Linux · x64 | [`codux-linux-x86_64`](https://github.com/magalab/codux/releases/latest/download/codux-linux-x86_64) |
 | Windows · x64 | [`codux-windows-x86_64.exe`](https://github.com/magalab/codux/releases/latest/download/codux-windows-x86_64.exe) |
@@ -142,8 +140,8 @@ All shortcuts can be customized in **Settings → Shortcuts**.
 
 ## System Requirements
 
-- **Desktop**: macOS 14.0 (Sonoma)+ or Windows 11
-- **Headless Host (`codux-agent`)**: macOS, Linux, or Windows (`x86_64` / `arm64`)
+- **Desktop**: macOS 14.0 (Sonoma)+ (Apple Silicon) or Windows 11
+- **Headless Host (`codux-agent`)**: macOS (Apple Silicon), Linux (`x86_64` / `arm64`), or Windows (`x86_64`)
 
 ## Building from Source
 
