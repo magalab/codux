@@ -30,15 +30,6 @@ pub(in crate::app) fn terminal_command_text(command: &str) -> String {
 }
 
 #[cfg(test)]
-pub(in crate::app) fn shell_join(parts: Vec<String>) -> String {
-    parts
-        .into_iter()
-        .map(|part| shell_quote(&part))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-#[cfg(test)]
 mod tests {
     use super::*;
 

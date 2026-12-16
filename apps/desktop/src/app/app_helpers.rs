@@ -7,8 +7,6 @@ use codux_runtime::{git::GitSummary, runtime_state::FileEntry};
 use gpui::{Context, Entity, Window};
 
 use super::CoduxApp;
-#[cfg(test)]
-use super::shell_utils::shell_join;
 
 pub(in crate::app) fn defer_codux_app_update<View: 'static>(
     app_entity: Entity<CoduxApp>,

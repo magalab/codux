@@ -1,5 +1,4 @@
 use super::ai_runtime_status::AgentLifecycleState;
-use super::project_actions::FilePickerOpenRequest;
 use super::*;
 use crate::app::app_events::{ChildWindowUpdateEvent, current_memory_update_event};
 

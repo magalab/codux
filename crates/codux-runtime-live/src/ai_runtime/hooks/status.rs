@@ -36,7 +36,6 @@ pub fn opencode_hook_config_status(config_dir: &Path) -> AIRuntimeToolHookConfig
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runtime_paths::app_slug;
     use std::fs;
     use uuid::Uuid;
 

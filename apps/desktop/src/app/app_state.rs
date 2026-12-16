@@ -122,8 +122,6 @@ pub struct CoduxApp {
     pub(in crate::app) git_credentials_window: Option<AnyWindowHandle>,
     pub(in crate::app) memory_manager_window: Option<AnyWindowHandle>,
 
-    pub(in crate::app) ssh_profile_editor_window: Option<AnyWindowHandle>,
-    pub(in crate::app) db_profile_editor_window: Option<AnyWindowHandle>,
     pub(in crate::app) file_picker_window: Option<AnyWindowHandle>,
     pub(in crate::app) file_picker_mode: FilePickerMode,
     pub(in crate::app) file_picker_target: FilePickerTarget,
@@ -207,14 +205,12 @@ pub struct CoduxApp {
     pub(in crate::app) project_scroll_handle: UniformListScrollHandle,
     pub(in crate::app) task_scroll_handle: UniformListScrollHandle,
     pub(in crate::app) session_scroll_handle: UniformListScrollHandle,
-    pub(in crate::app) ssh_scroll_handle: UniformListScrollHandle,
     pub(in crate::app) git_history_scroll_handle: VirtualListScrollHandle,
 
     pub(in crate::app) settings_seen_revision: u64,
     pub(in crate::app) memory_seen_revision: u64,
     pub(in crate::app) child_window_update_seen_revision: u64,
     pub(in crate::app) child_window_settings_seen_revision: u64,
-    pub(in crate::app) child_window_ssh_seen_revision: u64,
     pub(in crate::app) child_window_memory_seen_revision: u64,
     pub(in crate::app) child_window_project_seen_revision: u64,
     pub(in crate::app) child_window_worktree_seen_revision: u64,
@@ -268,33 +264,6 @@ pub struct CoduxApp {
     pub(in crate::app) memory_extraction_status_refreshing: bool,
     pub(in crate::app) memory_status_seen_failed_count: i64,
     pub(in crate::app) selected_runtime_terminal_id: Option<String>,
-    pub(in crate::app) selected_ssh_profile_id: Option<String>,
-    pub(in crate::app) selected_db_profile_id: Option<String>,
-    pub(in crate::app) db_testing: bool,
-    pub(in crate::app) db_test_result: Option<DBProfileTestDisplay>,
-    pub(in crate::app) db_draft_id: Option<String>,
-    pub(in crate::app) db_draft_project_id: String,
-    pub(in crate::app) db_draft_name: String,
-    pub(in crate::app) db_draft_engine: String,
-    pub(in crate::app) db_draft_host: String,
-    pub(in crate::app) db_draft_port: String,
-    pub(in crate::app) db_draft_database: String,
-    pub(in crate::app) db_draft_username: String,
-    pub(in crate::app) db_draft_password: String,
-    pub(in crate::app) db_draft_ssl_mode: String,
-    pub(in crate::app) db_draft_read_only: bool,
-    pub(in crate::app) ssh_draft_open: bool,
-    pub(in crate::app) ssh_testing: bool,
-    pub(in crate::app) ssh_test_result: Option<SSHProfileTestDisplay>,
-    pub(in crate::app) ssh_draft_id: Option<String>,
-    pub(in crate::app) ssh_draft_name: String,
-    pub(in crate::app) ssh_draft_host: String,
-    pub(in crate::app) ssh_draft_port: String,
-    pub(in crate::app) ssh_draft_username: String,
-    pub(in crate::app) ssh_draft_credential_kind: String,
-    pub(in crate::app) ssh_draft_private_key_path: String,
-    pub(in crate::app) ssh_draft_password: String,
-    pub(in crate::app) ssh_draft_key_passphrase: String,
     pub(in crate::app) selected_remote_device_id: Option<String>,
     pub(in crate::app) remote_reconnecting: bool,
     pub(in crate::app) remote_pairing_sheet_open: bool,
@@ -490,18 +459,6 @@ pub(in crate::app) struct RuntimeScheduledRefresh {
 #[derive(Clone, Debug)]
 pub(in crate::app) struct AIProviderTestResult {
     pub(in crate::app) provider_id: String,
-    pub(in crate::app) message: String,
-    pub(in crate::app) ok: bool,
-}
-
-#[derive(Clone, Debug)]
-pub(in crate::app) struct SSHProfileTestDisplay {
-    pub(in crate::app) message: String,
-    pub(in crate::app) ok: bool,
-}
-
-#[derive(Clone, Debug)]
-pub(in crate::app) struct DBProfileTestDisplay {
     pub(in crate::app) message: String,
     pub(in crate::app) ok: bool,
 }

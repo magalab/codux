@@ -124,7 +124,6 @@ impl CoduxApp {
             .sessions
             .first()
             .map(|session| session.terminal_id.clone());
-        let selected_ssh_profile_id = None;
         let selected_remote_device_id = state
             .remote
             .device_list
@@ -196,8 +195,6 @@ impl CoduxApp {
             git_credentials_window: None,
             memory_manager_window: None,
 
-            ssh_profile_editor_window: None,
-            db_profile_editor_window: None,
             file_picker_window: None,
             file_picker_mode: FilePickerMode::OpenFolder,
             file_picker_target: FilePickerTarget::ProjectEditorPath,
@@ -272,7 +269,6 @@ impl CoduxApp {
             project_scroll_handle: UniformListScrollHandle::new(),
             task_scroll_handle: UniformListScrollHandle::new(),
             session_scroll_handle: UniformListScrollHandle::new(),
-            ssh_scroll_handle: UniformListScrollHandle::new(),
             git_history_scroll_handle: VirtualListScrollHandle::new(),
 
             settings_seen_revision: current_settings_update_event().revision,
@@ -280,7 +276,6 @@ impl CoduxApp {
             child_window_update_seen_revision: current_child_window_update_event().revision,
             child_window_settings_seen_revision: current_child_window_update_event()
                 .settings_revision,
-            child_window_ssh_seen_revision: current_child_window_update_event().ssh_revision,
             child_window_memory_seen_revision: current_child_window_update_event().memory_revision,
             child_window_project_seen_revision: current_child_window_update_event()
                 .project_revision,
@@ -337,33 +332,6 @@ impl CoduxApp {
             memory_extraction_status_refreshing: false,
             memory_status_seen_failed_count: 0,
             selected_runtime_terminal_id,
-            selected_ssh_profile_id,
-            selected_db_profile_id: None,
-            db_testing: false,
-            db_test_result: None,
-            db_draft_id: None,
-            db_draft_project_id: String::new(),
-            db_draft_name: String::new(),
-            db_draft_engine: "postgres".to_string(),
-            db_draft_host: "localhost".to_string(),
-            db_draft_port: "5432".to_string(),
-            db_draft_database: String::new(),
-            db_draft_username: String::new(),
-            db_draft_password: String::new(),
-            db_draft_ssl_mode: "prefer".to_string(),
-            db_draft_read_only: true,
-            ssh_draft_open: false,
-            ssh_testing: false,
-            ssh_test_result: None,
-            ssh_draft_id: None,
-            ssh_draft_name: String::new(),
-            ssh_draft_host: String::new(),
-            ssh_draft_port: "22".to_string(),
-            ssh_draft_username: String::new(),
-            ssh_draft_credential_kind: "none".to_string(),
-            ssh_draft_private_key_path: String::new(),
-            ssh_draft_password: String::new(),
-            ssh_draft_key_passphrase: String::new(),
             selected_remote_device_id,
             remote_reconnecting: false,
             remote_pairing_sheet_open: false,
@@ -657,7 +625,6 @@ impl CoduxApp {
             &mut self.git_clone_window,
             &mut self.git_credentials_window,
             &mut self.memory_manager_window,
-            &mut self.ssh_profile_editor_window,
             &mut self.project_editor_window,
             &mut self.worktree_creator_window,
         ];

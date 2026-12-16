@@ -1,4 +1,4 @@
-use gpui_component::{InteractiveElementExt as _, menu::ContextMenuExt as _};
+use gpui_component::InteractiveElementExt as _;
 
 use super::agent_display::{agent_lifecycle_color, agent_lifecycle_status_dot, spin_icon};
 use super::ai_runtime_status::AgentLifecycleState;

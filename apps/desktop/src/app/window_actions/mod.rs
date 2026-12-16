@@ -19,8 +19,6 @@ pub(in crate::app) enum AuxiliaryWindowSlot {
     MemoryManager,
     ProjectEditor,
     WorktreeCreator,
-    SshProfileEditor,
-    DbProfileEditor,
     FilePicker,
 }
 

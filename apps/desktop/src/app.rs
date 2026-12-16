@@ -66,7 +66,6 @@ use gpui_component::{
     menu::{ContextMenuExt, DropdownMenu, PopupMenu, PopupMenuItem},
     resizable::{ResizableState, h_resizable, resizable_panel, v_resizable},
     spinner::Spinner,
-    switch::Switch,
     tag::Tag,
     v_virtual_list,
 };
@@ -159,8 +158,7 @@ use self::{
     },
     app_events::{
         ChildWindowUpdateKind, current_child_window_update_event, current_settings_update_event,
-        publish_child_window_update, publish_settings_update, publish_ssh_update,
-        publish_statistics_settings_update,
+        publish_child_window_update, publish_settings_update, publish_statistics_settings_update,
     },
     app_helpers::{
         PROJECT_BADGE_COLORS, defer_codux_app_update, generated_git_branch_name,
@@ -216,7 +214,7 @@ use self::{
     ui_helpers::{
         assistant_header_icon_button, column_header, dialog_button_label, dialog_cancel_button,
         dialog_footer_bar, dialog_primary_button, dialog_secondary_button, empty_label,
-        header_icon_button, header_icon_button_loading, window_close_control,
+        header_icon_button_loading, window_close_control,
     },
     ui_invalidation::UiRegion,
     window_shell::child_window_shell,

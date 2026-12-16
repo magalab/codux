@@ -416,16 +416,6 @@ mod tests {
         }
     }
 
-    fn restore_env(key: &str, value: Option<std::ffi::OsString>) {
-        unsafe {
-            if let Some(value) = value {
-                std::env::set_var(key, value);
-            } else {
-                std::env::remove_var(key);
-            }
-        }
-    }
-
     fn session_for_tool(tool: &str) -> AISessionSnapshot {
         AISessionSnapshot {
             terminal_id: "terminal-1".to_string(),

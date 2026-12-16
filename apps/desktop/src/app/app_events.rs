@@ -7,11 +7,6 @@ pub(in crate::app) struct SettingsUpdateEvent {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(in crate::app) struct SshUpdateEvent {
-    pub(in crate::app) revision: u64,
-}
-
-#[derive(Clone, Debug, Default)]
 pub(in crate::app) struct MemoryUpdateEvent {
     pub(in crate::app) revision: u64,
 }
@@ -20,7 +15,6 @@ pub(in crate::app) struct MemoryUpdateEvent {
 pub(in crate::app) struct ChildWindowUpdateEvent {
     pub(in crate::app) revision: u64,
     pub(in crate::app) settings_revision: u64,
-    pub(in crate::app) ssh_revision: u64,
     pub(in crate::app) memory_revision: u64,
     pub(in crate::app) project_revision: u64,
     pub(in crate::app) worktree_revision: u64,
@@ -31,15 +25,12 @@ pub(in crate::app) struct ChildWindowUpdateEvent {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::app) enum ChildWindowUpdateKind {
     Settings,
-    Ssh,
     Memory,
-    Project,
     Worktree,
     Git,
 }
 
 static SETTINGS_UPDATE_EVENT: OnceLock<Mutex<SettingsUpdateEvent>> = OnceLock::new();
-static SSH_UPDATE_EVENT: OnceLock<Mutex<SshUpdateEvent>> = OnceLock::new();
 static MEMORY_UPDATE_EVENT: OnceLock<Mutex<MemoryUpdateEvent>> = OnceLock::new();
 static CHILD_WINDOW_UPDATE_EVENT: OnceLock<Mutex<ChildWindowUpdateEvent>> = OnceLock::new();
 
@@ -68,18 +59,6 @@ pub(in crate::app) fn publish_statistics_settings_update() -> u64 {
     };
     event.revision = event.revision.saturating_add(1);
     event.statistics_revision = event.revision;
-    event.revision
-}
-
-fn ssh_update_event() -> &'static Mutex<SshUpdateEvent> {
-    SSH_UPDATE_EVENT.get_or_init(|| Mutex::new(SshUpdateEvent::default()))
-}
-
-pub(in crate::app) fn publish_ssh_update() -> u64 {
-    let Ok(mut event) = ssh_update_event().lock() else {
-        return 0;
-    };
-    event.revision = event.revision.saturating_add(1);
     event.revision
 }
 
@@ -122,12 +101,8 @@ pub(in crate::app) fn publish_child_window_update(kind: ChildWindowUpdateKind) -
         ChildWindowUpdateKind::Settings => {
             event.settings_revision = event.settings_revision.saturating_add(1)
         }
-        ChildWindowUpdateKind::Ssh => event.ssh_revision = event.ssh_revision.saturating_add(1),
         ChildWindowUpdateKind::Memory => {
             event.memory_revision = event.memory_revision.saturating_add(1)
-        }
-        ChildWindowUpdateKind::Project => {
-            event.project_revision = event.project_revision.saturating_add(1)
         }
         ChildWindowUpdateKind::Worktree => {
             event.worktree_revision = event.worktree_revision.saturating_add(1)

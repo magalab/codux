@@ -1,7 +1,7 @@
 use crate::ai_runtime::{
     probe::{
         common::{json_i64, parse_iso8601_seconds},
-        paths::{mimo_database_paths, opencode_database_paths, paths_equivalent},
+        paths::{opencode_database_paths, paths_equivalent},
         preview::joined_preview_from_values,
     },
     snapshot::{AIPlanItem, AIPlanSnapshot, AIRuntimeContextSnapshot, AIRuntimeProbeRequest},
@@ -14,31 +14,6 @@ pub(crate) fn probe_opencode_runtime(
 ) -> Option<AIRuntimeContextSnapshot> {
     for database_path in opencode_database_paths() {
         if let Some(snapshot) = probe_opencode_like_runtime(request, database_path) {
-            return Some(snapshot);
-        }
-    }
-    None
-}
-
-pub(crate) fn probe_mimo_runtime(
-    request: &AIRuntimeProbeRequest,
-) -> Option<AIRuntimeContextSnapshot> {
-    let project_path = normalized_string(request.project_path.as_deref())?;
-    let external_session_id = normalized_string(request.external_session_id.as_deref());
-    for database_path in mimo_database_paths() {
-        if !database_path.exists() {
-            continue;
-        }
-        let Ok(conn) = rusqlite::Connection::open(&database_path) else {
-            continue;
-        };
-        if let Some(snapshot) = probe_mimo_schema(
-            &conn,
-            &database_path,
-            &project_path,
-            external_session_id.as_deref(),
-            request,
-        ) {
             return Some(snapshot);
         }
     }
@@ -344,139 +319,6 @@ fn newest_opencode_session_for_project(
         .map(|(id, _, _, _, _)| id)
 }
 
-fn probe_mimo_schema(
-    conn: &rusqlite::Connection,
-    database_path: &std::path::Path,
-    project_path: &str,
-    external_session_id: Option<&str>,
-    request: &AIRuntimeProbeRequest,
-) -> Option<AIRuntimeContextSnapshot> {
-    let session = if let Some(external_session_id) = external_session_id {
-        conn.query_row(
-            r#"
-                SELECT id, directory, time_updated, time_created
-                FROM session
-                WHERE id = ?1
-                  AND time_archived IS NULL
-                LIMIT 1;
-                "#,
-            [external_session_id],
-            |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, i64>(2)?,
-                    row.get::<_, i64>(3)?,
-                ))
-            },
-        )
-        .ok()?
-    } else {
-        newest_mimo_session_for_project(conn, project_path, request.started_at)?
-    };
-    let (session_id, directory, session_updated_at, session_created_at) = session;
-    if !paths_equivalent(Some(&directory), project_path) {
-        return None;
-    }
-
-    let mut parsed = OpenCodeParsedMessages {
-        updated_at: opencode_epoch_value_seconds(session_updated_at)
-            .max(opencode_epoch_value_seconds(session_created_at)),
-        ..Default::default()
-    };
-    let mut statement = conn
-        .prepare(
-            r#"
-            SELECT id, data, time_created, time_updated
-            FROM message
-            WHERE session_id = ?1
-            ORDER BY time_created ASC, id ASC;
-            "#,
-        )
-        .ok()?;
-    let rows = statement
-        .query_map([session_id.as_str()], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, i64>(2)?,
-                row.get::<_, i64>(3)?,
-            ))
-        })
-        .ok()?;
-
-    for row in rows.flatten() {
-        let (message_id, data, created_at_raw, updated_at_raw) = row;
-        parsed.had_row = true;
-        let data = serde_json::from_str::<Value>(&data).unwrap_or(Value::Null);
-        let created_at = opencode_epoch_value_seconds(created_at_raw);
-        let updated_at = opencode_epoch_value_seconds(updated_at_raw);
-        parsed.updated_at = parsed.updated_at.max(created_at).max(updated_at);
-        let role = data
-            .get("role")
-            .and_then(|value| value.as_str())
-            .unwrap_or("");
-        if role == "user" {
-            parsed.last_user_at = parsed.last_user_at.max(created_at);
-        } else if role == "assistant" {
-            parse_mimo_assistant_message(conn, &mut parsed, &message_id, &data, created_at);
-        }
-    }
-
-    if !parsed.had_row {
-        return None;
-    }
-    Some(opencode_snapshot_from_parsed(
-        request,
-        database_path,
-        &session_id,
-        parsed,
-        opencode_like_session_origin(session_created_at, request.started_at),
-        mimo_plan(conn, &session_id),
-    ))
-}
-
-fn newest_mimo_session_for_project(
-    conn: &rusqlite::Connection,
-    project_path: &str,
-    started_at: Option<f64>,
-) -> Option<(String, String, i64, i64)> {
-    let mut statement = conn
-        .prepare(
-            r#"
-            SELECT id, directory, time_updated, time_created
-            FROM session
-            WHERE time_archived IS NULL
-            ORDER BY time_updated DESC
-            LIMIT 64;
-            "#,
-        )
-        .ok()?;
-    let rows = statement
-        .query_map([], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, i64>(2)?,
-                row.get::<_, i64>(3)?,
-            ))
-        })
-        .ok()?;
-    rows.filter_map(Result::ok)
-        .filter(|(_, directory, updated_at, created_at)| {
-            paths_equivalent(Some(directory), project_path)
-                && started_at
-                    .map(|started_at| {
-                        opencode_epoch_value_seconds(*updated_at)
-                            .max(opencode_epoch_value_seconds(*created_at))
-                            + 1.0
-                            >= started_at
-                    })
-                    .unwrap_or(true)
-        })
-        .max_by_key(|(_, _, updated_at, _)| *updated_at)
-}
-
 fn opencode_like_session_touched_after_start(
     updated_at: i64,
     created_at: i64,
@@ -541,48 +383,6 @@ fn opencode_plan(conn: &rusqlite::Connection, session_id: &str) -> Option<AIPlan
     }
     (!items.is_empty()).then_some(AIPlanSnapshot {
         source: "opencode".to_string(),
-        session_id: session_id.to_string(),
-        updated_at,
-        items,
-    })
-}
-
-fn mimo_plan(conn: &rusqlite::Connection, session_id: &str) -> Option<AIPlanSnapshot> {
-    let mut statement = conn
-        .prepare(
-            r#"
-            SELECT content, status, time_updated
-            FROM todo
-            WHERE session_id = ?1
-            ORDER BY position ASC;
-            "#,
-        )
-        .ok()?;
-    let rows = statement
-        .query_map([session_id], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, i64>(2)?,
-            ))
-        })
-        .ok()?;
-    let mut updated_at = 0.0f64;
-    let mut items = Vec::new();
-    for row in rows.flatten() {
-        let (content, status, time_updated) = row;
-        let Some(text) = normalized_string(Some(&content)) else {
-            continue;
-        };
-        updated_at = updated_at.max(opencode_epoch_value_seconds(time_updated));
-        items.push(AIPlanItem {
-            text,
-            status: normalized_plan_status(&status),
-            priority: None,
-        });
-    }
-    (!items.is_empty()).then_some(AIPlanSnapshot {
-        source: "mimo".to_string(),
         session_id: session_id.to_string(),
         updated_at,
         items,
@@ -703,7 +503,7 @@ fn parse_opencode_message_part_assistant_message(
         .get("finish")
         .and_then(|value| value.as_str())
         .map(str::to_string);
-    if let Some(parts) = mimo_parts_for_message(conn, message_id) {
+    if let Some(parts) = opencode_parts_for_message(conn, message_id) {
         for part in parts {
             let part_type = part.get("type").and_then(|value| value.as_str());
             if parsed.assistant_preview.is_none() && matches!(part_type, Some("text" | "reasoning"))
@@ -772,57 +572,7 @@ fn opencode_v2_tool_state_is_terminal(state: &Value) -> bool {
     )
 }
 
-fn parse_mimo_assistant_message(
-    conn: &rusqlite::Connection,
-    parsed: &mut OpenCodeParsedMessages,
-    message_id: &str,
-    data: &Value,
-    created_at: f64,
-) {
-    let completed_at = data
-        .get("time")
-        .and_then(|time| time.get("completed"))
-        .and_then(opencode_value_timestamp);
-    if let Some(completed_at) = completed_at {
-        parsed.updated_at = parsed.updated_at.max(completed_at);
-    }
-    if parsed.latest_model.is_none() {
-        parsed.latest_model = data
-            .get("modelID")
-            .and_then(|value| value.as_str())
-            .and_then(|value| normalized_string(Some(value)));
-    }
-    absorb_assistant_tokens(parsed, data);
-
-    let mut has_open_tool = false;
-    if let Some(parts) = mimo_parts_for_message(conn, message_id) {
-        for part in parts {
-            let part_type = part.get("type").and_then(|value| value.as_str());
-            if parsed.assistant_preview.is_none() && matches!(part_type, Some("text" | "reasoning"))
-            {
-                parsed.assistant_preview =
-                    joined_preview_from_values(&[part.get("text"), part.get("content")]);
-            }
-            if part_type == Some("tool")
-                && !opencode_v2_tool_state_is_terminal(part.get("state").unwrap_or(&Value::Null))
-            {
-                has_open_tool = true;
-            }
-        }
-    }
-
-    let finish = data
-        .get("finish")
-        .and_then(|value| value.as_str())
-        .unwrap_or("");
-    if !has_open_tool && is_opencode_final_assistant_finish(finish, completed_at) {
-        parsed.last_completion_at = parsed
-            .last_completion_at
-            .max(completed_at.unwrap_or(created_at));
-    }
-}
-
-fn mimo_parts_for_message(conn: &rusqlite::Connection, message_id: &str) -> Option<Vec<Value>> {
+fn opencode_parts_for_message(conn: &rusqlite::Connection, message_id: &str) -> Option<Vec<Value>> {
     let mut statement = conn
         .prepare(
             r#"
@@ -919,46 +669,6 @@ mod tests {
                 content TEXT,
                 status TEXT,
                 priority TEXT,
-                position INTEGER,
-                time_updated INTEGER
-            );
-            "#,
-        )
-        .expect("schema");
-        conn
-    }
-
-    fn mimo_schema() -> rusqlite::Connection {
-        let conn = rusqlite::Connection::open_in_memory().expect("db");
-        conn.execute_batch(
-            r#"
-            CREATE TABLE session (
-                id TEXT PRIMARY KEY,
-                directory TEXT NOT NULL,
-                time_updated INTEGER NOT NULL,
-                time_created INTEGER NOT NULL,
-                time_archived INTEGER
-            );
-            CREATE TABLE message (
-                id TEXT PRIMARY KEY,
-                session_id TEXT NOT NULL,
-                agent_id TEXT NOT NULL DEFAULT 'main',
-                time_created INTEGER NOT NULL,
-                time_updated INTEGER NOT NULL,
-                data TEXT NOT NULL
-            );
-            CREATE TABLE part (
-                id TEXT PRIMARY KEY,
-                message_id TEXT NOT NULL,
-                session_id TEXT NOT NULL,
-                time_created INTEGER NOT NULL,
-                time_updated INTEGER NOT NULL,
-                data TEXT NOT NULL
-            );
-            CREATE TABLE todo (
-                session_id TEXT,
-                content TEXT,
-                status TEXT,
                 position INTEGER,
                 time_updated INTEGER
             );

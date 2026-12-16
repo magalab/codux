@@ -4,7 +4,6 @@ use crate::{
 };
 use serde_json::Value;
 use std::{
-    collections::HashSet,
     fs,
     io::{BufRead, BufReader, Seek},
     path::{Path, PathBuf},
@@ -103,222 +102,6 @@ pub(crate) fn claude_project_log_paths(project_path: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Resolve a Kimi session root for a project. Current Kimi Code writes
-/// `session_index.jsonl` entries pointing at
-/// `<share>/sessions/wd_<name>_<hash>/session_<uuid>/`, with the main wire under
-/// `agents/main/wire.jsonl` and `state.json` in the session root.
-pub(crate) fn kimi_session_dir_since(
-    project_path: &str,
-    external_session_id: Option<&str>,
-    started_at: Option<f64>,
-) -> Option<PathBuf> {
-    for share in kimi_share_dirs() {
-        if !share.join("session_index.jsonl").exists() {
-            continue;
-        }
-        if let Some(dir) =
-            kimi_session_from_index(&share, external_session_id, Some(project_path), started_at)
-        {
-            return Some(dir);
-        }
-    }
-    None
-}
-
-fn kimi_share_dirs() -> Vec<PathBuf> {
-    let mut dirs = Vec::new();
-    if let Ok(custom) = std::env::var("KIMI_SHARE_DIR") {
-        let custom = custom.trim();
-        if !custom.is_empty() {
-            dirs.push(PathBuf::from(custom));
-        }
-    }
-    dirs.push(home_dir().join(".kimi-code"));
-    dirs
-}
-
-pub(crate) fn kimi_wire_path(session_dir: &Path) -> PathBuf {
-    let direct = session_dir.join("wire.jsonl");
-    if direct.exists() {
-        return direct;
-    }
-    let current = session_dir.join("agents").join("main").join("wire.jsonl");
-    if current.exists() {
-        return current;
-    }
-    current
-}
-
-pub(crate) fn kimi_state_path(session_dir: &Path) -> PathBuf {
-    let direct = session_dir.join("state.json");
-    if direct.exists() {
-        return direct;
-    }
-    session_dir
-        .parent()
-        .and_then(|path| path.parent())
-        .map(|path| path.join("state.json"))
-        .unwrap_or(direct)
-}
-
-fn kimi_session_from_index(
-    share: &Path,
-    external_session_id: Option<&str>,
-    project_path: Option<&str>,
-    started_at: Option<f64>,
-) -> Option<PathBuf> {
-    let file = fs::File::open(share.join("session_index.jsonl")).ok()?;
-    let mut reader = BufReader::new(file);
-    let mut line = String::new();
-    let mut matches = Vec::new();
-    loop {
-        line.clear();
-        let Ok(bytes) = reader.read_line(&mut line) else {
-            break;
-        };
-        if bytes == 0 {
-            break;
-        }
-        let Ok(row) = serde_json::from_str::<Value>(&line) else {
-            continue;
-        };
-        let session_id = row
-            .get("sessionId")
-            .or_else(|| row.get("session_id"))
-            .and_then(|value| value.as_str())
-            .and_then(normalized_record_id);
-        if let Some(expected) = external_session_id.and_then(normalized_record_id) {
-            let id_matches = session_id == Some(expected)
-                || row
-                    .get("sessionDir")
-                    .and_then(|value| value.as_str())
-                    .and_then(|value| Path::new(value).file_name())
-                    .and_then(|value| value.to_str())
-                    == Some(expected);
-            if !id_matches {
-                continue;
-            }
-        }
-        if let Some(project_path) = project_path {
-            let work_dir = row
-                .get("workDir")
-                .or_else(|| row.get("workdir"))
-                .or_else(|| row.get("cwd"))
-                .and_then(|value| value.as_str());
-            if !paths_equivalent(work_dir, project_path) {
-                continue;
-            }
-        }
-        let Some(session_dir) = row
-            .get("sessionDir")
-            .or_else(|| row.get("session_dir"))
-            .and_then(|value| value.as_str())
-            .and_then(|value| normalized_string(Some(value)))
-            .map(PathBuf::from)
-        else {
-            continue;
-        };
-        let session_dir = if session_dir.is_absolute() {
-            session_dir
-        } else {
-            share.join(session_dir)
-        };
-        if !kimi_wire_path(&session_dir).exists() {
-            continue;
-        }
-        if !kimi_session_modified_after_start(&session_dir, started_at) {
-            continue;
-        }
-        matches.push(session_dir);
-    }
-    matches
-        .into_iter()
-        .max_by_key(|path| kimi_session_modified_millis(path).unwrap_or(0))
-}
-
-fn kimi_session_modified_after_start(session_dir: &Path, started_at: Option<f64>) -> bool {
-    file_modified_after_start(&kimi_wire_path(session_dir), started_at)
-        || file_modified_after_start(&kimi_state_path(session_dir), started_at)
-}
-
-fn kimi_session_modified_millis(session_dir: &Path) -> Option<u128> {
-    [
-        file_modified_millis(&kimi_wire_path(session_dir)),
-        file_modified_millis(&kimi_state_path(session_dir)),
-    ]
-    .into_iter()
-    .flatten()
-    .max()
-}
-
-pub(crate) fn kimi_runtime_resource_paths(
-    project_path: Option<&str>,
-    external_session_id: Option<&str>,
-    started_at: Option<f64>,
-) -> Vec<PathBuf> {
-    let mut paths = Vec::new();
-    for share in kimi_share_dirs() {
-        push_unique_path(&mut paths, share.join("session_index.jsonl"));
-    }
-    if let Some(project_path) = normalized_string(project_path)
-        && let Some(session_dir) =
-            kimi_session_dir_since(&project_path, external_session_id, started_at)
-    {
-        push_unique_path(&mut paths, kimi_wire_path(&session_dir));
-        push_unique_path(&mut paths, kimi_state_path(&session_dir));
-    }
-    paths
-}
-
-pub(crate) fn kiro_session_paths(
-    project_path: &str,
-    external_session_id: Option<&str>,
-    started_at: Option<f64>,
-) -> Option<(PathBuf, PathBuf)> {
-    let sessions_dir = home_dir().join(".kiro").join("sessions").join("cli");
-    if let Some(session_id) = external_session_id.and_then(normalized_record_id) {
-        let json = sessions_dir.join(format!("{session_id}.json"));
-        let jsonl = sessions_dir.join(format!("{session_id}.jsonl"));
-        if json.exists() || jsonl.exists() {
-            return Some((json, jsonl));
-        }
-    }
-    directory_files(&sessions_dir, "json")
-        .into_iter()
-        .filter(|path| file_modified_after_start(path, started_at))
-        .filter(|path| kiro_session_belongs_to_project(path, project_path))
-        .max_by_key(|path| file_modified_millis(path).unwrap_or(0))
-        .map(|json| {
-            let jsonl = json.with_extension("jsonl");
-            (json, jsonl)
-        })
-}
-
-pub(crate) fn kiro_runtime_resource_paths(
-    project_path: Option<&str>,
-    external_session_id: Option<&str>,
-    started_at: Option<f64>,
-) -> Vec<PathBuf> {
-    let mut paths = Vec::new();
-    let sessions_dir = home_dir().join(".kiro").join("sessions").join("cli");
-    if let Some(session_id) = external_session_id.and_then(normalized_record_id) {
-        push_unique_path(&mut paths, sessions_dir.join(format!("{session_id}.json")));
-        push_unique_path(&mut paths, sessions_dir.join(format!("{session_id}.jsonl")));
-        return paths;
-    }
-    if let Some(project_path) = normalized_string(project_path) {
-        if let Some((json, jsonl)) =
-            kiro_session_paths(&project_path, external_session_id, started_at)
-        {
-            push_unique_path(&mut paths, json);
-            push_unique_path(&mut paths, jsonl);
-        } else {
-            push_unique_path(&mut paths, sessions_dir);
-        }
-    }
-    paths
-}
-
 pub(crate) fn opencode_database_paths() -> Vec<PathBuf> {
     let data_dir = xdg_data_dir().join("opencode");
     let mut paths = Vec::new();
@@ -340,36 +123,6 @@ pub(crate) fn opencode_database_paths() -> Vec<PathBuf> {
 
 pub(crate) fn opencode_runtime_resource_paths(terminal_id: &str) -> Vec<PathBuf> {
     database_runtime_resource_paths(opencode_database_paths(), terminal_id)
-}
-
-pub(crate) fn mimo_database_paths() -> Vec<PathBuf> {
-    let data_dir = mimo_data_dir();
-    let mut paths = Vec::new();
-    if let Some(value) = std::env::var_os("MIMOCODE_DB").filter(|value| !value.is_empty()) {
-        let path = PathBuf::from(value);
-        push_unique_path(
-            &mut paths,
-            if path.is_absolute() {
-                path
-            } else {
-                data_dir.join(path)
-            },
-        );
-    }
-    push_unique_path(&mut paths, data_dir.join("mimocode.db"));
-    push_unique_path(&mut paths, data_dir.join("mimocode-local.db"));
-    paths
-}
-
-fn mimo_data_dir() -> PathBuf {
-    if let Some(home) = std::env::var_os("MIMOCODE_HOME").filter(|value| !value.is_empty()) {
-        return PathBuf::from(home).join("data");
-    }
-    xdg_data_dir().join("mimocode")
-}
-
-pub(crate) fn mimo_runtime_resource_paths(terminal_id: &str) -> Vec<PathBuf> {
-    database_runtime_resource_paths(mimo_database_paths(), terminal_id)
 }
 
 fn database_runtime_resource_paths(
@@ -442,11 +195,6 @@ pub(crate) fn agy_runtime_resource_paths(
     paths
 }
 
-fn normalized_record_value(value: &str) -> Option<&str> {
-    let value = value.trim();
-    (!value.is_empty()).then_some(value)
-}
-
 fn normalized_record_id(id: &str) -> Option<&str> {
     let trimmed = id.trim();
     if trimmed.is_empty() || trimmed != id {
@@ -490,19 +238,6 @@ fn agy_db_belongs_to_project_and_started_after(
         .into_iter()
         .chain(conversation.last_model_at)
         .any(|timestamp| timestamp + 1.0 >= started_at)
-}
-
-fn kiro_session_belongs_to_project(path: &Path, project_path: &str) -> bool {
-    let Ok(bytes) = fs::read(path) else {
-        return false;
-    };
-    let Ok(root) = serde_json::from_slice::<Value>(&bytes) else {
-        return false;
-    };
-    root.get("cwd")
-        .and_then(|value| value.as_str())
-        .map(|cwd| paths_equivalent(Some(cwd), project_path))
-        .unwrap_or(false)
 }
 
 fn xdg_data_dir() -> PathBuf {
@@ -725,44 +460,6 @@ mod tests {
             Some("session-from-meta")
         );
         fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn kimi_session_from_index_uses_current_agents_main_wire() {
-        let share = std::env::temp_dir().join(format!("codux-kimi-index-{}", uuid::Uuid::new_v4()));
-        let session_dir = share
-            .join("sessions")
-            .join("wd_lixinhua_hash")
-            .join("session_64cd8170-863e-4e63-a89a-15a69e7fb412");
-        let agent_dir = session_dir.join("agents").join("main");
-        fs::create_dir_all(&agent_dir).unwrap();
-        fs::write(agent_dir.join("wire.jsonl"), "{}\n").unwrap();
-        fs::write(
-            session_dir.join("state.json"),
-            r#"{"createdAt":"2026-06-28T07:21:07.730Z"}"#,
-        )
-        .unwrap();
-        fs::write(
-            share.join("session_index.jsonl"),
-            serde_json::json!({
-                "sessionId": "session_64cd8170-863e-4e63-a89a-15a69e7fb412",
-                "sessionDir": session_dir.display().to_string(),
-                "workDir": "/tmp/project"
-            })
-            .to_string(),
-        )
-        .unwrap();
-
-        let resolved = kimi_session_from_index(&share, None, Some("/tmp/project"), None)
-            .expect("session from index");
-
-        assert_eq!(resolved, session_dir);
-        assert_eq!(
-            kimi_wire_path(&resolved),
-            resolved.join("agents").join("main").join("wire.jsonl")
-        );
-        assert_eq!(kimi_state_path(&resolved), resolved.join("state.json"));
-        fs::remove_dir_all(share).unwrap();
     }
 
     #[test]

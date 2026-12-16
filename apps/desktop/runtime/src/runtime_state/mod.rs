@@ -53,7 +53,6 @@ use crate::{
         RemoteService, RemoteSummary,
     },
     runtime_activity::{RuntimeActivityService, RuntimeActivitySummary},
-    runtime_bridge::RuntimeInventory,
     runtime_event::{RuntimeEventService, RuntimeEventSummary},
     runtime_paths,
     settings::{
