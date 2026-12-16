@@ -1428,9 +1428,6 @@ fn ai_session_compact_row(
         .context_menu(move |menu, _window, _cx| {
             let open_entity = app_entity.clone();
             let open_session_id = menu_session_id.clone();
-            let fork_entity = app_entity.clone();
-            let fork_session_id = menu_session_id.clone();
-            let fork_label = labels.new_session.clone();
             let remove_entity = app_entity.clone();
             let remove_session_id = menu_session_id.clone();
 
@@ -1443,35 +1440,6 @@ fn ai_session_compact_row(
                             app.restore_selected_ai_session(window, cx);
                         });
                     }),
-            )
-            .submenu_with_icon(
-                Some(Icon::new(HeroIconName::Plus)),
-                fork_label,
-                _window,
-                _cx,
-                move |menu, _window, _cx| {
-                    AI_SESSION_FORK_TARGETS
-                        .iter()
-                        .copied()
-                        .fold(menu, |menu, target| {
-                            let target_entity = fork_entity.clone();
-                            let target_session_id = fork_session_id.clone();
-                            menu.item(
-                                PopupMenuItem::new(target.display_name().to_string())
-                                    .icon(HeroIconName::CommandLine)
-                                    .on_click(move |_, window, cx| {
-                                        cx.update_entity(&target_entity, |app, cx| {
-                                            app.fork_ai_session_to_tool(
-                                                target_session_id.clone(),
-                                                target,
-                                                window,
-                                                cx,
-                                            );
-                                        });
-                                    }),
-                            )
-                        })
-                },
             )
             .item(
                 PopupMenuItem::new(labels.delete.clone())

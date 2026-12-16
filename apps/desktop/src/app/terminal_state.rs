@@ -384,42 +384,6 @@ pub(in crate::app) fn terminal_split_tree_equal(
     }
 }
 
-pub(in crate::app) fn terminal_split_tree_location_for_pane(
-    tree: &TerminalSplitNode,
-    pane_index: usize,
-) -> Option<TerminalSplitLocation> {
-    fn walk(
-        node: &TerminalSplitNode,
-        pane_index: usize,
-        path: &mut Vec<usize>,
-        parent_axis: Option<SplitAxis>,
-        child_index: usize,
-    ) -> Option<TerminalSplitLocation> {
-        match node {
-            TerminalSplitNode::Leaf { pane } => {
-                (*pane == pane_index).then(|| TerminalSplitLocation {
-                    parent_path: path.clone(),
-                    child_index,
-                    parent_axis,
-                    pane_index,
-                })
-            }
-            TerminalSplitNode::Split { axis, children, .. } => {
-                for (index, child) in children.iter().enumerate() {
-                    path.push(index);
-                    let found = walk(child, pane_index, path, Some(*axis), index);
-                    path.pop();
-                    if let Some(location) = found {
-                        return Some(location);
-                    }
-                }
-                None
-            }
-        }
-    }
-    walk(tree, pane_index, &mut Vec::new(), None, 0)
-}
-
 pub(in crate::app) fn terminal_split_tree_insert_pane(
     tree: &TerminalSplitNode,
     source_index: usize,

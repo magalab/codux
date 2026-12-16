@@ -146,7 +146,7 @@ impl CoduxApp {
     pub(in crate::app) fn apply_selected_project_shell(
         &mut self,
         project_id: &str,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let started_at = Instant::now();
@@ -187,7 +187,6 @@ impl CoduxApp {
             .reload_terminal_layout(Some(&terminal_storage_key));
         self.state.terminal_runtime = TerminalRuntimeSummary::default();
         self.reset_current_worktree_ui_state(cx);
-        self.ensure_active_file_editor_state(window, cx);
         self.runtime_trace(
             "project-switch",
             &format!(
@@ -227,20 +226,9 @@ impl CoduxApp {
         self.file_selection_anchor = state.file_selection_anchor;
         self.file_tree_expanded_dirs = state.file_tree_expanded_dirs;
         self.file_tree_children = state.file_tree_children;
-        self.file_editor_tabs = state.file_editor_tabs;
-        self.active_file_editor_tab = state.active_file_editor_tab;
         self.clear_file_name_draft();
         self.prune_missing_file_tree_directories();
         self.normalize_selected_file_entry();
-        self.file_dirty = self
-            .active_file_editor_tab
-            .as_deref()
-            .and_then(|active| {
-                self.file_editor_tabs
-                    .iter()
-                    .find(|tab| tab.relative_path == active)
-            })
-            .is_some_and(|tab| tab.dirty);
     }
 
     pub(in crate::app) fn apply_current_git_panel_state(
@@ -294,11 +282,6 @@ impl CoduxApp {
     pub(in crate::app) fn clear_current_worktree_ui_state(&mut self) {
         self.file_directory.clear();
         self.reset_file_tree_state();
-        self.file_preview = "select a file to preview it".to_string();
-        self.file_editable = false;
-        self.file_dirty = false;
-        self.file_editor_tabs.clear();
-        self.active_file_editor_tab = None;
         self.clear_file_selection();
         self.state.files.clear();
         self.selected_git_file = None;
@@ -313,11 +296,10 @@ impl CoduxApp {
         self.normalize_selected_git_branch();
     }
 
-    pub(in crate::app) fn reset_current_worktree_ui_state(&mut self, cx: &mut Context<Self>) {
+    pub(in crate::app) fn reset_current_worktree_ui_state(&mut self, _cx: &mut Context<Self>) {
         self.state.git = self.current_worktree_initial_git();
         self.git_review = GitReviewSummary::default();
         self.clear_current_worktree_ui_state();
-        self.load_current_file_editor_layout_async(cx);
     }
 
     fn current_worktree_initial_git(&self) -> GitSummary {

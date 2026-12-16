@@ -2,7 +2,6 @@ use crate::{
     ai_history::{
         AIGlobalHistorySummary, AIHistoryCurrentSessionView,
         AIHistoryService, AIHistoryStatsView, AIHistorySummary, AISessionDetail,
-        AISessionForkRequest, AISessionForkResult,
     },
     ai_history_indexer::{AIHistoryEvent, AIHistoryIndexer, AIHistoryProjectState},
     ai_history_normalized::{
@@ -16,23 +15,18 @@ use crate::{
     ai_runtime_state::{AIRuntimeStateService, AIRuntimeStateSummary},
     app_info::{
         AppAboutMetadata, AppDiagnosticsSnapshot, DiagnosticsExportRequest,
-        DiagnosticsExportResult, UpdateInstallResult,
+        DiagnosticsExportResult,
     },
     dialog::{
         LocalizedAlertDialogRequest, LocalizedConfirmDialogRequest, LocalizedOpenDialogRequest,
         LocalizedSaveDialogRequest,
     },
-    file_editor_layout::{FileEditorLayoutService, FileEditorLayoutSummary, FileEditorTabSummary},
     files::{
         FileChangeEvent, FileExternalCopyRequest, FileWatchManager, FileWatchRegistration,
         FilesService,
     },
     git,
     i18n::{self, I18nBundle},
-    notification::{
-        NotificationDispatchRequest, NotificationDispatchResult, NotificationService,
-        NotificationSummary,
-    },
     project_activity::{ProjectActivityCoordinator, ProjectActivityEvent, ProjectActivitySnapshot},
     project_store::{
         ProjectCloseRequest, ProjectCreateRequest, ProjectDefaultPushRemoteRequest,
@@ -55,7 +49,6 @@ use crate::{
     terminal_pty::TerminalManager,
     terminal_runtime::TerminalRuntimeSummary,
     tool_permissions::{ToolPermissionsService, ToolPermissionsSummary},
-    update::{UpdateService, UpdateStatus, UpdateSummary},
     worktree::{
         WorktreeCreateRequest, WorktreeInfo, WorktreeMergeRequest, WorktreeRemoveRequest,
         WorktreeService, WorktreeSnapshot, WorktreeSummary,

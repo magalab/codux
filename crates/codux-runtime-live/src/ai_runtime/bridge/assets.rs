@@ -79,12 +79,12 @@ impl AIRuntimeBridge {
             &wrapper_dir.join("opencode-config"),
         )?;
 
-        let mut bin_names = ai_runtime_tool_drivers()
+        let bin_names = ai_runtime_tool_drivers()
             .iter()
             .flat_map(|driver| driver.wrapper_bins.iter().copied())
             .collect::<Vec<_>>();
-        bin_names.push("codux-worktree");
         for stale_bin_name in [
+            "codux-worktree",
             "codux-ssh",
             "codux-db",
             "codewhale",

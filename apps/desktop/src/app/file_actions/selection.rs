@@ -10,17 +10,7 @@ impl CoduxApp {
         self.set_single_file_selection(entry.relative_path.clone());
         match entry.kind {
             FileKind::Directory => self.toggle_file_tree_directory(entry.relative_path, window, cx),
-            FileKind::File => {
-                if self.workspace_view == WorkspaceView::Files {
-                    self.open_file_editor_tab(entry.relative_path, window, cx);
-                } else {
-                    match self.state.settings.file_open_default.as_str() {
-                        "preview" => self.open_file_preview_window(entry.relative_path, cx),
-                        "split" => self.open_file_editor_split(entry.relative_path, window, cx),
-                        _ => self.open_file_editor_window(entry.relative_path, cx),
-                    }
-                }
-            }
+            FileKind::File => self.open_file_entry_external(entry.relative_path, cx),
         }
     }
 
@@ -196,104 +186,6 @@ impl CoduxApp {
             .unwrap_or(false);
         if !selected_still_exists {
             self.clear_file_selection();
-            self.file_editable = false;
-            self.file_dirty = false;
         }
-    }
-
-    pub(in crate::app) fn selected_file_is_text_file(&self) -> bool {
-        let Some(entry_path) = self.selected_file_entry.as_deref() else {
-            return false;
-        };
-        self.file_tree_entry(entry_path)
-            .map(|entry| matches!(entry.kind, FileKind::File))
-            .unwrap_or(false)
-    }
-
-    pub(in crate::app) fn file_search_match_lines(&self) -> Vec<usize> {
-        let query = self.file_search_query.trim().to_lowercase();
-        if query.is_empty() {
-            return Vec::new();
-        }
-
-        self.file_preview
-            .lines()
-            .enumerate()
-            .filter_map(|(index, line)| line.to_lowercase().contains(&query).then_some(index))
-            .collect()
-    }
-
-    pub(in crate::app) fn normalize_file_search_index(&mut self) {
-        let count = self.file_search_match_lines().len();
-        if count == 0 {
-            self.file_search_match_index = 0;
-        } else if self.file_search_match_index >= count {
-            self.file_search_match_index = count - 1;
-        }
-    }
-
-    pub(in crate::app) fn open_file_search(&mut self, cx: &mut Context<Self>) {
-        self.workspace_view = WorkspaceView::Files;
-        self.file_search_open = true;
-        self.normalize_file_search_index();
-        let count = self.file_search_match_lines().len();
-        self.status_message = if self.file_search_query.trim().is_empty() {
-            "file search opened".to_string()
-        } else {
-            format!("file search matches: {count}")
-        };
-        self.invalidate_file_panel(cx);
-    }
-
-    pub(in crate::app) fn handle_file_editor_key(
-        &mut self,
-        event: &KeyDownEvent,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        if self.workspace_view == WorkspaceView::Files && self.active_file_editor_tab.is_some() {
-            return false;
-        }
-        if self.workspace_view != WorkspaceView::Files
-            || !self.file_editable
-            || !self.selected_file_is_text_file()
-        {
-            return false;
-        }
-        let keystroke = &event.keystroke;
-        if keystroke.modifiers.control
-            || keystroke.modifiers.alt
-            || keystroke.modifiers.platform
-            || keystroke.modifiers.function
-        {
-            return false;
-        }
-        let changed = match keystroke.key.as_str() {
-            "backspace" | "Backspace" => self.file_preview.pop().is_some(),
-            "enter" | "Enter" | "return" | "Return" => {
-                self.file_preview.push('\n');
-                true
-            }
-            "tab" | "Tab" => {
-                self.file_preview.push_str("  ");
-                true
-            }
-            _ => {
-                let Some(text) = keystroke.key_char.as_deref() else {
-                    return false;
-                };
-                if text.chars().all(|ch| !ch.is_control()) {
-                    self.file_preview.push_str(text);
-                    true
-                } else {
-                    false
-                }
-            }
-        };
-        if changed {
-            self.file_dirty = true;
-            self.status_message = "file edit buffer changed".to_string();
-            self.invalidate_file_panel(cx);
-        }
-        changed
     }
 }

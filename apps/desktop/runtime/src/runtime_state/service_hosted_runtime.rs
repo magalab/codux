@@ -349,8 +349,7 @@ impl RuntimeService {
         progress: impl Fn(crate::wsl::WslInstallProgress) + Send + Sync + 'static,
     ) -> Result<(), String> {
         self.require_wsl_enabled()?;
-        let version = UpdateService::new(self.support_dir.clone(), PathBuf::new())
-            .latest_release_version()?;
+        let version = env!("CARGO_PKG_VERSION").to_string();
         self.wsl_runtimes.install_distribution_with_progress(
             distribution,
             &version,
@@ -364,8 +363,7 @@ impl RuntimeService {
         progress: impl Fn(crate::wsl::WslInstallProgress) + Send + Sync + 'static,
     ) -> Result<(), String> {
         self.require_wsl_enabled()?;
-        let version = UpdateService::new(self.support_dir.clone(), PathBuf::new())
-            .latest_release_version()?;
+        let version = env!("CARGO_PKG_VERSION").to_string();
         self.wsl_runtimes
             .install_runtime_with_progress(distribution, &version, progress)
     }

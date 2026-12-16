@@ -39,8 +39,6 @@ impl CoduxApp {
                             (directory_path, children)
                         })
                         .collect::<HashMap<_, _>>();
-                    let file_editor_layout =
-                        runtime_service.reload_file_editor_layout(Some(&scope_key.worktree_id));
                     let (git, mut git_review) =
                         runtime_service.stored_project_git_state(&worktree_path, None);
                     super::git_actions::merge_git_review_status_files(&mut git_review, &git);
@@ -49,7 +47,6 @@ impl CoduxApp {
                         scope_key,
                         files,
                         file_tree_children,
-                        file_editor_layout,
                         git,
                         git_review,
                     }
@@ -69,7 +66,7 @@ impl CoduxApp {
     pub(in crate::app) fn apply_worktree_sidebar_load(
         &mut self,
         load: WorktreeSidebarLoad,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let current_key = current_worktree_scope_key(&self.state);
@@ -78,8 +75,6 @@ impl CoduxApp {
         {
             return;
         }
-        let (file_editor_tabs, active_file_editor_tab) =
-            super::app_state::file_editor_tabs_from_layout(load.file_editor_layout);
         let file_state = if let Some(cached) = self.file_panel_cache.get(&load.scope_key) {
             super::app_state::FilePanelState {
                 files: load.files.clone(),
@@ -89,8 +84,6 @@ impl CoduxApp {
                 file_selection_anchor: cached.file_selection_anchor.clone(),
                 file_tree_expanded_dirs: cached.file_tree_expanded_dirs.clone(),
                 file_tree_children: load.file_tree_children,
-                file_editor_tabs: cached.file_editor_tabs.clone(),
-                active_file_editor_tab: cached.active_file_editor_tab.clone(),
             }
         } else {
             super::app_state::FilePanelState {
@@ -101,8 +94,6 @@ impl CoduxApp {
                 file_selection_anchor: None,
                 file_tree_expanded_dirs: HashSet::new(),
                 file_tree_children: HashMap::new(),
-                file_editor_tabs,
-                active_file_editor_tab,
             }
         };
         let git_state = super::app_state::GitPanelState {
@@ -125,7 +116,6 @@ impl CoduxApp {
         };
         self.clear_current_worktree_ui_state();
         self.apply_current_file_panel_state(file_state);
-        self.ensure_active_file_editor_state(window, cx);
         let worktree_git_changed = self.apply_current_git_panel_state(git_state);
         if self.workspace_view == WorkspaceView::Review {
             self.ensure_selected_git_review_file_loaded_async(cx);

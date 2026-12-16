@@ -64,17 +64,6 @@ fn project_close_cleans_workspace_cache_for_root_and_worktrees() {
             0.24,
         )
         .expect("save project terminal layout");
-    service
-        .save_file_editor_layout(
-            "worktree-1",
-            vec![FileEditorTabSummary {
-                path: "src/main.rs".to_string(),
-                label: "main.rs".to_string(),
-                language: "rust".to_string(),
-            }],
-            Some("src/main.rs".to_string()),
-        )
-        .expect("save worktree file editor layout");
     let obsolete_cache =
         crate::persistent_cache::PersistentCacheStore::for_support_dir(support_dir.clone())
             .expect("obsolete cache");
@@ -112,12 +101,6 @@ fn project_close_cleans_workspace_cache_for_root_and_worktrees() {
             .is_empty()
     );
     assert!(service.terminal_layout_record("project-1").is_none());
-    assert!(
-        service
-            .reload_file_editor_layout(Some("worktree-1"))
-            .tabs
-            .is_empty()
-    );
     assert_eq!(
         obsolete_cache
             .get_json::<serde_json::Value>("file-tree-state", "worktree-1")

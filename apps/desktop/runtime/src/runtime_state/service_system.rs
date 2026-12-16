@@ -3,42 +3,6 @@ impl RuntimeService {
         crate::system_fonts::terminal_font_families()
     }
 
-    pub fn reload_update(&self, repo_root: PathBuf) -> UpdateSummary {
-        load_update(&self.support_dir, repo_root)
-    }
-
-    pub fn reload_update_settings(&self, repo_root: PathBuf) -> UpdateSummary {
-        UpdateService::new(self.support_dir.clone(), repo_root).settings_summary()
-    }
-
-    pub fn update_status(&self, repo_root: PathBuf, current_version: &str) -> UpdateStatus {
-        UpdateService::new(self.support_dir.clone(), repo_root).status(current_version)
-    }
-
-    pub fn install_update(
-        &self,
-        repo_root: PathBuf,
-        current_version: &str,
-    ) -> Result<UpdateInstallResult, String> {
-        let settings = AppSettingsStore::from_support_dir(self.support_dir.clone()).snapshot();
-        crate::app_info::install_update(&settings, repo_root, current_version)
-    }
-
-    pub fn install_update_with_progress(
-        &self,
-        repo_root: PathBuf,
-        current_version: &str,
-        on_progress: impl FnMut(crate::app_info::UpdateInstallProgressEvent) + Send,
-    ) -> Result<UpdateInstallResult, String> {
-        let settings = AppSettingsStore::from_support_dir(self.support_dir.clone()).snapshot();
-        crate::app_info::install_update_with_progress(
-            &settings,
-            repo_root,
-            current_version,
-            on_progress,
-        )
-    }
-
     pub fn request_restart(&self) -> Result<(), String> {
         crate::app_info::request_restart()
     }
@@ -59,12 +23,10 @@ impl RuntimeService {
         &self,
         request: DiagnosticsExportRequest,
         about: AppAboutMetadata,
-        update: UpdateStatus,
     ) -> Result<DiagnosticsExportResult, String> {
         crate::app_info::export_diagnostics(
             request,
             about,
-            update,
             AppDiagnosticsSnapshot {
                 settings: read_json_or_default(crate::config::settings_file_path(
                     self.support_dir.clone(),
@@ -109,13 +71,6 @@ impl RuntimeService {
         proxy_port: u16,
     ) -> Result<(), String> {
         crate::app_info::open_url_with_http_proxy(url, proxy_host, proxy_port)
-    }
-
-    pub fn dispatch_notification_channels(
-        &self,
-        request: NotificationDispatchRequest,
-    ) -> NotificationDispatchResult {
-        crate::notification::dispatch_notification_channels_blocking(request)
     }
 
     pub fn show_native_notification(

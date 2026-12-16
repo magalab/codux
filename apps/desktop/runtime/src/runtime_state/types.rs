@@ -16,11 +16,9 @@ pub struct RuntimeState {
     /// the indexed history (and the local day / cache mode) are unchanged.
     pub ai_history_stats_fingerprint: u64,
     pub ai_session_detail: Option<AISessionDetail>,
-    pub notifications: NotificationSummary,
     pub worktrees: WorktreeSummary,
     pub terminal_layout: TerminalLayoutSummary,
     pub terminal_runtime: TerminalRuntimeSummary,
-    pub update: UpdateSummary,
     pub runtime_activity: RuntimeActivitySummary,
     pub runtime_events: RuntimeEventSummary,
     pub ai_runtime_state: AIRuntimeStateSummary,

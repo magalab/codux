@@ -6,7 +6,6 @@ pub(super) fn settings_general_pane(
     settings: &SettingsSummary,
     pending_restart_language: Option<&str>,
     terminal_font_families: &[String],
-    update: &UpdateSummary,
     window: &mut Window,
     cx: &mut Context<CoduxApp>,
 ) -> AnyElement {
@@ -250,106 +249,8 @@ pub(super) fn settings_general_pane(
             ],
             cx,)
         .into_any_element(),
-        settings_card(
-            Some(settings_text(language, "settings.update.section", "Updates")),
-            Some(settings_text(
-                language,
-                "settings.update.description",
-                "Updates are checked from the selected GitHub Release channel.",
-            )),
-            vec![
-                settings_row(
-                    settings_text(language, "settings.update.enabled", "Enable Update Checks"),
-                    None,
-                    settings_toggle(
-                        "settings-update-enabled",
-                        settings.update_enabled,
-                        cx,
-                        |app, window, cx| app.toggle_update_enabled(window, cx),
-                    ),
-                )
-                .into_any_element(),
-                settings_row(
-                    settings_text(language, "settings.update.channel", "Update Channel"),
-                    None,
-                    settings_select_impl(
-                        "settings-update-channel",
-                        &settings.update_channel,
-                        update_channel_options(language),
-                        window,
-                        cx,
-                        language,
-                        |app, value, window, cx| app.set_update_channel(value, window, cx),
-                    ),
-                )
-                .into_any_element(),
-                settings_row(
-                    settings_text(language, "settings.update.status", "Update Status"),
-                    Some(update_status_text(update, language)),
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(8.0))
-                        .child(settings_small_button_state(
-                            "settings-check-update",
-                            settings_text(language, "about.updates", "Check for Updates"),
-                            false,
-                            !settings.update_enabled,
-                            cx,
-                            |app, _event, window, cx| app.open_update_dialog_window(window, cx),
-                        ))
-                        .into_any_element(),
-                )
-                .into_any_element(),
-            ],
-            cx,)
-        .into_any_element(),
     ])
     .into_any_element()
-}
-
-pub(super) fn update_status_text(update: &UpdateSummary, language: &str) -> String {
-    if let Some(error) = &update.error {
-        return format!(
-            "{}: {error}",
-            settings_text(
-                language,
-                "settings.update.status.error",
-                "Update check failed"
-            )
-        );
-    }
-    if let Some(version) = &update.latest_version {
-        if !update.available {
-            return settings_text(
-                language,
-                "settings.update.status.latest_format",
-                "Current version %@ is up to date.",
-            )
-            .replace("%@", env!("CARGO_PKG_VERSION"));
-        }
-        let notes = update.notes_preview.trim();
-        let available = settings_text(
-            language,
-            "settings.update.status.available_format",
-            "Version %@ is available. Current version: %@.",
-        )
-        .replacen("%@", version, 1)
-        .replacen("%@", env!("CARGO_PKG_VERSION"), 1);
-        if notes.is_empty() {
-            return available;
-        }
-        return format!("{available} · {notes}");
-    }
-    if update.enabled {
-        String::new()
-    } else {
-        settings_text(
-            language,
-            "settings.update.status.disabled",
-            "Update checks are turned off.",
-        )
-    }
 }
 
 fn custom_open_applications_card(

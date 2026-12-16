@@ -479,20 +479,6 @@ pub(in crate::app) fn dialog_primary_button(
         .on_click(cx.listener(on_click))
 }
 
-/// Secondary action button used in dialog footers (test / retry / neutral).
-pub(in crate::app) fn dialog_secondary_button(
-    id: impl Into<ElementId>,
-    label: impl Into<SharedString>,
-    cx: &mut Context<CoduxApp>,
-    on_click: impl Fn(&mut CoduxApp, &gpui::ClickEvent, &mut Window, &mut Context<CoduxApp>) + 'static,
-) -> Button {
-    Button::new(id)
-        .secondary()
-        .text_color(cx.theme().secondary_foreground)
-        .child(dialog_button_label(label))
-        .on_click(cx.listener(on_click))
-}
-
 /// Cancel / dismiss button used in dialog footers. Ghost styled so it reads as
 /// the lower-emphasis action next to a primary button.
 pub(in crate::app) fn dialog_cancel_button(

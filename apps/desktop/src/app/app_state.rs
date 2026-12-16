@@ -117,7 +117,6 @@ pub struct CoduxApp {
 
     pub(in crate::app) settings_window: Option<AnyWindowHandle>,
     pub(in crate::app) about_window: Option<AnyWindowHandle>,
-    pub(in crate::app) update_dialog_window: Option<AnyWindowHandle>,
     pub(in crate::app) git_clone_window: Option<AnyWindowHandle>,
     pub(in crate::app) git_credentials_window: Option<AnyWindowHandle>,
     pub(in crate::app) memory_manager_window: Option<AnyWindowHandle>,
@@ -134,26 +133,6 @@ pub struct CoduxApp {
     pub(in crate::app) parent_main_window: Option<gpui::WeakEntity<CoduxApp>>,
     pub(in crate::app) parent_main_window_handle: Option<AnyWindowHandle>,
 
-    pub(in crate::app) file_preview: String,
-    pub(in crate::app) file_preview_window_path: Option<String>,
-    pub(in crate::app) file_preview_window_content: String,
-    pub(in crate::app) file_preview_window_error: Option<String>,
-    pub(in crate::app) file_preview_window_view:
-        Option<gpui::Entity<super::file_editor::FilePreviewWindowView>>,
-    pub(in crate::app) file_editable: bool,
-    pub(in crate::app) file_dirty: bool,
-    pub(in crate::app) file_editor_tabs: Vec<FileEditorTab>,
-    pub(in crate::app) active_file_editor_tab: Option<String>,
-    pub(in crate::app) file_editor_states: HashMap<String, gpui::Entity<InputState>>,
-    // Most-recently-accessed editor-state keys, oldest first. Bounds the
-    // editor-state cache: opening files across many projects/worktrees would
-    // otherwise retain every file's rope + syntax tree forever (only cleared on
-    // worktree switch / window close), growing process memory unboundedly.
-    pub(in crate::app) file_editor_state_lru: Vec<String>,
-    pub(in crate::app) file_editor_loading_states: HashSet<String>,
-    pub(in crate::app) file_search_open: bool,
-    pub(in crate::app) file_search_query: String,
-    pub(in crate::app) file_search_match_index: usize,
     pub(in crate::app) file_directory: String,
     pub(in crate::app) selected_file_entry: Option<String>,
     pub(in crate::app) selected_file_entries: HashSet<String>,
@@ -217,8 +196,6 @@ pub struct CoduxApp {
     pub(in crate::app) selected_ai_session_id: Option<String>,
     pub(in crate::app) ai_session_delete_confirm_id: Option<String>,
     pub(in crate::app) selected_ai_provider_id: Option<String>,
-    pub(in crate::app) selected_notification_channel_id: Option<String>,
-    pub(in crate::app) notification_testing_channel_id: Option<String>,
     pub(in crate::app) runtime_refresh_in_flight: bool,
     pub(in crate::app) runtime_ready: bool,
     pub(in crate::app) runtime_queue_busy: bool,
@@ -269,9 +246,6 @@ pub struct CoduxApp {
     pub(in crate::app) recording_shortcut_id: Option<String>,
     pub(in crate::app) workspace_view: WorkspaceView,
     pub(in crate::app) stats_time_range: StatsTimeRange,
-    /// Secondary body panel shown next to the terminal workspace (split mode).
-    /// `None` = single full-body view (the default). Session-only; not persisted.
-    pub(in crate::app) workspace_split: Option<WorkspaceSplitKind>,
     pub(in crate::app) assistant_panel: Option<AssistantPanel>,
     pub(in crate::app) project_column_collapsed: bool,
     pub(in crate::app) task_column_collapsed: bool,
@@ -346,12 +320,6 @@ pub struct CoduxApp {
     pub(in crate::app) worktree_creator_error: Option<String>,
     pub(in crate::app) worktree_creator_loading: bool,
     pub(in crate::app) worktree_creator_submitting: bool,
-    pub(in crate::app) update_dialog_phase: UpdateDialogPhase,
-    pub(in crate::app) update_dialog_status: Option<codux_runtime::update::UpdateStatus>,
-    pub(in crate::app) update_dialog_progress:
-        Option<codux_runtime::app_info::UpdateInstallProgressEvent>,
-    pub(in crate::app) update_dialog_result: Option<codux_runtime::app_info::UpdateInstallResult>,
-    pub(in crate::app) update_dialog_error: Option<String>,
     pub(in crate::app) tooltip_state: CoduxTooltipState,
     pub(in crate::app) ui_performance_counts: HashMap<String, u64>,
     pub(in crate::app) ui_performance_last_report_at: f64,
@@ -376,15 +344,6 @@ pub(in crate::app) enum CoduxTooltipPlacement {
     #[default]
     Auto,
     Right,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub(in crate::app) struct FileEditorTab {
-    pub(in crate::app) relative_path: String,
-    pub(in crate::app) label: String,
-    pub(in crate::app) editable: bool,
-    pub(in crate::app) dirty: bool,
-    pub(in crate::app) language: String,
 }
 
 #[derive(Clone, Debug)]
@@ -423,18 +382,6 @@ pub(in crate::app) struct RuntimeActivityTickResult {
     pub(in crate::app) changed: bool,
     #[allow(dead_code)]
     pub(in crate::app) ai_state_error: Option<String>,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(in crate::app) enum UpdateDialogPhase {
-    #[default]
-    Checking,
-    Available,
-    Latest,
-    NotConfigured,
-    Downloading,
-    Finished,
-    Error,
 }
 
 #[derive(Clone, Debug)]
@@ -487,7 +434,6 @@ pub(in crate::app) struct WorktreeSidebarLoad {
     pub(in crate::app) scope_key: WorktreeScopeKey,
     pub(in crate::app) files: Vec<FileEntry>,
     pub(in crate::app) file_tree_children: HashMap<String, Vec<FileEntry>>,
-    pub(in crate::app) file_editor_layout: FileEditorLayoutSummary,
     pub(in crate::app) git: GitSummary,
     pub(in crate::app) git_review: GitReviewSummary,
 }
@@ -508,8 +454,6 @@ pub(in crate::app) struct FilePanelState {
     pub(in crate::app) file_selection_anchor: Option<String>,
     pub(in crate::app) file_tree_expanded_dirs: HashSet<String>,
     pub(in crate::app) file_tree_children: HashMap<String, Vec<FileEntry>>,
-    pub(in crate::app) file_editor_tabs: Vec<FileEditorTab>,
-    pub(in crate::app) active_file_editor_tab: Option<String>,
 }
 
 #[derive(Clone)]
@@ -530,31 +474,6 @@ pub(in crate::app) struct GitPanelState {
 pub(in crate::app) struct WorktreeScopeKey {
     pub(in crate::app) project_id: String,
     pub(in crate::app) worktree_id: String,
-}
-
-pub(in crate::app) fn file_editor_tabs_from_layout(
-    layout: FileEditorLayoutSummary,
-) -> (Vec<FileEditorTab>, Option<String>) {
-    let tabs = layout
-        .tabs
-        .into_iter()
-        .map(|tab| FileEditorTab {
-            label: tab.label,
-            relative_path: tab.path,
-            editable: true,
-            dirty: false,
-            language: if tab.language.trim().is_empty() {
-                "text".to_string()
-            } else {
-                tab.language
-            },
-        })
-        .collect::<Vec<_>>();
-    let active_path = layout
-        .active_path
-        .filter(|active| tabs.iter().any(|tab| tab.relative_path == *active))
-        .or_else(|| tabs.first().map(|tab| tab.relative_path.clone()));
-    (tabs, active_path)
 }
 
 pub(in crate::app) fn current_worktree_scope_key(state: &RuntimeState) -> Option<WorktreeScopeKey> {

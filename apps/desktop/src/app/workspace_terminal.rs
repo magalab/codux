@@ -78,7 +78,6 @@ impl CoduxApp {
             })
             .children(active.panes.iter().enumerate().map(|(index, slot)| {
                 let close_id = SharedString::from(format!("terminal-pane-close-{index}"));
-                let float_id = SharedString::from(format!("terminal-pane-float-{index}"));
                 let add_id = SharedString::from(format!("terminal-pane-add-{index}"));
                 div()
                     .relative()
@@ -123,16 +122,6 @@ impl CoduxApp {
                             .flex()
                             .items_center()
                             .gap_1()
-                            .child(terminal_pane_control_button(
-                                float_id,
-                                HeroIconName::ArrowTopRightOnSquare,
-                                "浮窗",
-                                pane_count > 1,
-                                cx,
-                                move |app, _event, window, cx| {
-                                    app.float_terminal_pane(index, window, cx)
-                                },
-                            ))
                             .child(terminal_pane_control_button(
                                 add_id,
                                 HeroIconName::Plus,

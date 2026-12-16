@@ -212,7 +212,6 @@ impl CoduxApp {
 
         self.replace_settings_summary(settings);
         self.normalize_selected_ai_provider();
-        self.normalize_selected_notification_channel();
         self.normalize_selected_remote_device();
         cx.set_menus(native_menu::codux_menus(&self.state.settings.language));
         theme::apply_component_theme(
@@ -231,7 +230,6 @@ impl CoduxApp {
     pub(super) fn replace_settings_summary(&mut self, settings: SettingsSummary) {
         self.state.settings = settings_with_active_restart_locked_values(&settings);
         self.state.remote = self.runtime_service.reload_remote();
-        self.state.notifications = self.runtime_service.reload_notifications();
         self.state.refresh_ai_history_stats();
     }
 
@@ -634,22 +632,6 @@ impl CoduxApp {
         );
     }
 
-    pub(super) fn toggle_developer_hud(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.save_settings_async(
-            "toggle_developer_hud",
-            "saving developer HUD",
-            |service| service.toggle_developer_hud(),
-            |app, settings, cx| {
-                app.apply_async_settings_summary(settings);
-                app.normalize_selected_ai_provider();
-                app.status_message = "developer HUD setting saved".to_string();
-                app.invalidate_ui_region(cx, UiRegion::Root);
-            },
-            cx,
-        );
-        self.invalidate_ui_region(cx, UiRegion::Root);
-    }
-
     pub(in crate::app) fn toggle_wsl_enabled(
         &mut self,
         _window: &mut Window,
@@ -668,57 +650,6 @@ impl CoduxApp {
                 } else {
                     app.wsl_distribution_catalog_loading = false;
                 }
-                app.invalidate_ui_region(cx, UiRegion::Root);
-            },
-            cx,
-        );
-        self.invalidate_ui_region(cx, UiRegion::Root);
-    }
-
-    pub(super) fn set_developer_refresh(
-        &mut self,
-        seconds: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.save_settings_async(
-            "set_developer_refresh",
-            "saving developer refresh",
-            move |service| service.set_developer_refresh(&seconds),
-            |app, settings, cx| {
-                app.apply_async_settings_summary(settings);
-                app.status_message = format!(
-                    "developer refresh saved: {}",
-                    app.state.settings.developer_refresh
-                );
-                app.invalidate_ui_region(cx, UiRegion::Root);
-            },
-            cx,
-        );
-        self.invalidate_ui_region(cx, UiRegion::Root);
-    }
-
-    pub(super) fn toggle_update_enabled(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        let repo_root = std::env::current_dir().unwrap_or_default();
-        self.run_settings_task_async(
-            "toggle_update_enabled",
-            "saving update setting",
-            move |service| {
-                let settings = service.toggle_update_enabled()?;
-                let update = service.reload_update_settings(repo_root);
-                Ok((settings, update))
-            },
-            |app, (settings, update), cx| {
-                app.apply_async_settings_summary(settings);
-                app.state.update = update;
-                app.status_message = format!(
-                    "update setting saved: {}",
-                    if app.state.settings.update_enabled {
-                        "on"
-                    } else {
-                        "off"
-                    }
-                );
                 app.invalidate_ui_region(cx, UiRegion::Root);
             },
             cx,
@@ -845,163 +776,6 @@ impl CoduxApp {
                 app.status_message = format!(
                     "AI background refresh saved: {}",
                     app.state.settings.ai_background_refresh
-                );
-                app.invalidate_ui_region(cx, UiRegion::Root);
-            },
-            cx,
-        );
-        self.invalidate_ui_region(cx, UiRegion::Root);
-    }
-
-    pub(super) fn normalize_selected_notification_channel(&mut self) {
-        let selected_still_exists = self
-            .selected_notification_channel_id
-            .as_deref()
-            .map(|id| {
-                self.state
-                    .notifications
-                    .channels
-                    .iter()
-                    .any(|channel| channel.id == id)
-            })
-            .unwrap_or(false);
-        if !selected_still_exists {
-            self.selected_notification_channel_id = self
-                .state
-                .notifications
-                .channels
-                .first()
-                .map(|channel| channel.id.clone());
-        }
-    }
-
-    pub(super) fn set_notification_channel_enabled(
-        &mut self,
-        channel_id: String,
-        enabled: bool,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match self
-            .runtime_service
-            .set_notification_channel_enabled(&channel_id, enabled)
-        {
-            Ok(notifications) => {
-                self.state.notifications = notifications;
-                self.selected_notification_channel_id = Some(channel_id);
-                self.normalize_selected_notification_channel();
-                self.status_message = "notification channel setting saved".to_string();
-            }
-            Err(error) => {
-                self.status_message = format!("failed to save notification channel: {error}")
-            }
-        }
-        self.invalidate_ui_region(cx, UiRegion::Root);
-    }
-
-    pub(super) fn update_notification_channel_string(
-        &mut self,
-        channel_id: String,
-        key: &'static str,
-        value: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match self
-            .runtime_service
-            .update_notification_channel_string(&channel_id, key, &value)
-        {
-            Ok(notifications) => {
-                self.state.notifications = notifications;
-                self.selected_notification_channel_id = Some(channel_id);
-                self.normalize_selected_notification_channel();
-                self.status_message = "notification channel setting saved".to_string();
-            }
-            Err(error) => {
-                self.status_message = format!("failed to save notification channel: {error}")
-            }
-        }
-        self.invalidate_ui_region(cx, UiRegion::Root);
-    }
-
-    pub(super) fn test_notification_channel(
-        &mut self,
-        channel_id: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if self.notification_testing_channel_id.is_some() {
-            self.status_message = "notification test is already running".to_string();
-            self.invalidate_ui_region(cx, UiRegion::Root);
-            return;
-        }
-        let service = self.runtime_service.clone();
-        self.notification_testing_channel_id = Some(channel_id.clone());
-        self.selected_notification_channel_id = Some(channel_id.clone());
-        self.status_message = "notification test started".to_string();
-        cx.spawn(async move |this: gpui::WeakEntity<Self>, cx| {
-            let worker_channel_id = channel_id.clone();
-            let result = codux_runtime::async_runtime::spawn_blocking(move || {
-                service.test_notification_channel(&worker_channel_id)
-            })
-            .await
-            .map_err(|error| error.to_string())
-            .and_then(|result| result);
-
-            let _ = this.update(cx, |app, cx| {
-                app.apply_notification_test_result(channel_id, result, cx);
-            });
-        })
-        .detach();
-        self.invalidate_ui_region(cx, UiRegion::Root);
-    }
-
-    pub(super) fn apply_notification_test_result(
-        &mut self,
-        channel_id: String,
-        result: Result<codux_runtime::notification::NotificationDispatchResult, String>,
-        cx: &mut Context<Self>,
-    ) {
-        if self.notification_testing_channel_id.as_deref() == Some(channel_id.as_str()) {
-            self.notification_testing_channel_id = None;
-        }
-        match result {
-            Ok(result) => {
-                if result.failed.is_empty() {
-                    self.status_message = format!("notification test sent: {}", result.sent);
-                } else {
-                    let failures = result
-                        .failed
-                        .iter()
-                        .map(|failure| format!("{}: {}", failure.id, failure.message))
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    self.status_message =
-                        format!("notification test sent {}, failed: {failures}", result.sent);
-                }
-            }
-            Err(error) => {
-                self.status_message = format!("notification test failed: {error}");
-            }
-        }
-        self.invalidate_ui_region(cx, UiRegion::Root);
-    }
-
-    pub(super) fn set_update_channel(
-        &mut self,
-        channel: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.save_settings_async(
-            "set_update_channel",
-            "saving update channel",
-            move |service| service.set_update_channel(&channel),
-            |app, settings, cx| {
-                app.apply_async_settings_summary(settings);
-                app.status_message = format!(
-                    "update channel saved: {}",
-                    app.state.settings.update_channel
                 );
                 app.invalidate_ui_region(cx, UiRegion::Root);
             },

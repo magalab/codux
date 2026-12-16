@@ -7,7 +7,7 @@
 
 use serde_json::{Value, json};
 
-use crate::{AIHistoryService, AISessionForkRequest, AISessionForkTarget};
+use crate::AIHistoryService;
 use codux_ai_history::{indexer::AIHistoryIndexer, normalized::AIHistoryProjectRequest};
 
 pub fn session_op_result_with_indexer(
@@ -80,23 +80,6 @@ pub fn session_op_result(
                 })
             })
             .ok_or_else(|| "Session not found.".to_string()),
-        "fork" => {
-            let target_tool = match payload.get("targetTool").cloned() {
-                Some(value) => serde_json::from_value::<AISessionForkTarget>(value)
-                    .map_err(|error| error.to_string())?,
-                None => AISessionForkTarget::Codex,
-            };
-            let request = AISessionForkRequest {
-                project_id: string_field(payload, "projectId"),
-                project_name: string_field(payload, "projectName"),
-                project_path: project_path.to_string(),
-                session_id: session_id.to_string(),
-                target_tool,
-            };
-            service
-                .fork_project_session(request)
-                .and_then(|result| serde_json::to_value(result).map_err(|error| error.to_string()))
-        }
         _ => Err(format!("Unsupported AI session operation: {op}")),
     }
 }

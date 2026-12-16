@@ -5,12 +5,9 @@ struct FileMutationResult {
     file_tree_children: HashMap<String, Vec<FileEntry>>,
     expanded_dirs: HashSet<String>,
     selection: FileMutationSelection,
-    preview: Option<(String, bool, bool)>,
     git: GitSummary,
     status: String,
     clear_draft: bool,
-    saved_editor_path: Option<String>,
-    saved_editor_content: Option<String>,
 }
 
 type FileMutationTree = (Vec<FileEntry>, HashMap<String, Vec<FileEntry>>);
@@ -70,25 +67,6 @@ fn load_file_mutation_children(
             Ok((directory_path, children))
         })
         .collect::<Result<HashMap<_, _>, String>>()
-}
-
-fn file_mutation_text_preview(
-    runtime_service: &RuntimeService,
-    project_path: &str,
-    path: &str,
-    fallback: &str,
-) -> (String, bool, bool) {
-    if matches!(
-        crate::app::file_editor::file_preview_kind_for_path(path),
-        crate::app::file_editor::FilePreviewKind::Image
-            | crate::app::file_editor::FilePreviewKind::External
-    ) {
-        return (fallback.to_string(), false, false);
-    }
-    runtime_service
-        .read_project_file_edit_buffer(project_path, path)
-        .map(|(content, editable)| (content, editable, false))
-        .unwrap_or_else(|error| (format!("failed to load file: {error}"), false, false))
 }
 
 fn file_mutation_prune_expanded(expanded_dirs: &[String], removed_paths: &[String]) -> Vec<String> {
@@ -264,7 +242,7 @@ impl CoduxApp {
         mutation_is_current: bool,
         started_selection: FileMutationSelectionState,
         started_draft: FileMutationDraftState,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if !mutation_is_current {
@@ -292,33 +270,11 @@ impl CoduxApp {
                 } else {
                     self.normalize_selected_file_entry();
                 }
-                let saved_editor_unchanged =
-                    result.saved_editor_path.as_deref().is_none_or(|path| {
-                        result.saved_editor_content.as_ref().is_none_or(|content| {
-                            self.file_editor_states
-                                .get(&self.file_editor_state_key(path))
-                                .map(|state| state.read(cx).value().as_ref() == content)
-                                .unwrap_or(self.file_preview == *content)
-                        })
-                    });
-                if selection_unchanged
-                    && saved_editor_unchanged
-                    && let Some((preview, editable, dirty)) = result.preview
-                {
-                    self.file_preview = preview;
-                    self.file_editable = editable;
-                    self.file_dirty = dirty;
-                }
                 self.state.git = result.git;
                 self.normalize_selected_git_file();
                 self.normalize_selected_git_branch();
                 if result.clear_draft && self.file_mutation_draft_state() == started_draft {
                     self.clear_file_name_draft();
-                }
-                if saved_editor_unchanged && let Some(path) = result.saved_editor_path.as_deref() {
-                    self.mark_file_editor_dirty(path, false, window, cx);
-                    self.normalize_file_search_index();
-                    self.persist_file_editor_layout_async(cx);
                 }
                 self.status_message = result.status;
                 self.remember_current_file_panel_state();
@@ -336,6 +292,5 @@ mod clipboard;
 mod create_rename;
 mod move_delete;
 mod panel;
-mod save;
 mod selection;
 mod system;

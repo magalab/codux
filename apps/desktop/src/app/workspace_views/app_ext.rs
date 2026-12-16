@@ -183,22 +183,6 @@ impl CoduxApp {
     }
 }
 impl CoduxApp {
-    pub(in crate::app) fn update_file_editor_workspace_view(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        let Some(view) = self
-            .workspace_body_view
-            .as_ref()
-            .and_then(|view| view.read(cx).file_editor_workspace_view.clone())
-        else {
-            return false;
-        };
-        let snapshot = self.file_editor_workspace_snapshot();
-        view.update(cx, |view, cx| view.set_snapshot(snapshot, cx));
-        true
-    }
-
     pub(in crate::app) fn update_review_workspace_view(&mut self, cx: &mut Context<Self>) -> bool {
         let Some(view) = self
             .workspace_body_view

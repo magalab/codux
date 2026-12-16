@@ -104,10 +104,6 @@ impl CoduxApp {
             cx.stop_propagation();
             return;
         }
-
-        if self.handle_file_editor_key(event, cx) {
-            cx.stop_propagation();
-        }
     }
 
     fn handle_focused_terminal_key(
@@ -188,7 +184,7 @@ impl CoduxApp {
             return true;
         }
         if shortcut_matches(shortcuts, "view.files", &actual) {
-            self.set_workspace_view(WorkspaceView::Files, window, cx);
+            self.toggle_assistant_panel(AssistantPanel::FileManager, window, cx);
             return true;
         }
         if shortcut_matches(shortcuts, "view.review", &actual) {
@@ -231,14 +227,6 @@ impl CoduxApp {
             || shortcut_matches(shortcuts, "terminal.split", &actual)
         {
             self.split_terminal(window, cx);
-            return true;
-        }
-        if shortcut_matches(shortcuts, "editor.save", &actual) {
-            self.save_selected_file_preview(window, cx);
-            return true;
-        }
-        if shortcut_matches(shortcuts, "editor.search", &actual) {
-            self.open_file_search(cx);
             return true;
         }
         if shortcut_matches(shortcuts, "close.active", &actual) {
@@ -313,9 +301,7 @@ impl CoduxApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        if self.workspace_view != WorkspaceView::Files
-            && self.assistant_panel != Some(AssistantPanel::FileManager)
-        {
+        if self.assistant_panel != Some(AssistantPanel::FileManager) {
             return false;
         }
         let keystroke = &event.keystroke;

@@ -1,6 +1,4 @@
-use crate::{
-    config::ConfigStore, notification::NotificationChannelConfig, runtime_paths::app_support_dir,
-};
+use crate::{config::ConfigStore, runtime_paths::app_support_dir};
 use serde_json::Value;
 use std::{
     path::{Path, PathBuf},
@@ -79,24 +77,6 @@ impl AppSettingsStore {
         };
         self.save()?;
         Ok(next)
-    }
-
-    pub fn configured_notification_channels(&self) -> Vec<NotificationChannelConfig> {
-        self.snapshot()
-            .notification_channels
-            .into_iter()
-            .filter_map(|(id, channel)| {
-                let endpoint = channel.endpoint.trim().to_string();
-                if !channel.enabled || endpoint.is_empty() {
-                    return None;
-                }
-                Some(NotificationChannelConfig {
-                    id,
-                    endpoint,
-                    token: channel.token.trim().to_string(),
-                })
-            })
-            .collect()
     }
 
     fn save(&self) -> Result<(), String> {

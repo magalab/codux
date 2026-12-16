@@ -132,7 +132,7 @@ impl CoduxApp {
         register!(
             native_menu::ViewFiles,
             |app: &mut CoduxApp, window: &mut Window, cx: &mut Context<CoduxApp>| {
-                app.set_workspace_view(WorkspaceView::Files, window, cx)
+                app.toggle_assistant_panel(AssistantPanel::FileManager, window, cx)
             }
         );
         register!(
@@ -190,12 +190,6 @@ impl CoduxApp {
             }
         );
         register!(
-            native_menu::EditorSave,
-            |app: &mut CoduxApp, window: &mut Window, cx: &mut Context<CoduxApp>| {
-                app.save_selected_file_preview(window, cx)
-            }
-        );
-        register!(
             native_menu::EditorSearch,
             |app: &mut CoduxApp, window: &mut Window, cx: &mut Context<CoduxApp>| {
                 // The global cmd-f binding consumes the keystroke before the
@@ -205,11 +199,6 @@ impl CoduxApp {
                 }
                 if let Some(terminal) = app.focused_or_active_terminal_view(window, cx) {
                     terminal.update(cx, |terminal, cx| terminal.open_search(window, cx));
-                    return;
-                }
-                if let Some(editor) = app.active_file_editor_state() {
-                    editor.update(cx, |state, cx| state.focus(window, cx));
-                    window.dispatch_action(Box::new(gpui_component::input::Search), cx);
                 }
             }
         );

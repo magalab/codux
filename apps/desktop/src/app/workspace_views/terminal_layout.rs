@@ -552,7 +552,6 @@ fn terminal_pane(
     cx: &mut Context<TerminalWorkspaceView>,
 ) -> AnyElement {
     let close_id = SharedString::from(format!("terminal-pane-close-{index}"));
-    let float_id = SharedString::from(format!("terminal-pane-float-{index}"));
     let collapse_id = SharedString::from(format!("terminal-pane-collapse-{index}"));
     let add_id = SharedString::from(format!("terminal-pane-add-{index}"));
     let session_drop_entity = app_entity.clone();
@@ -620,19 +619,6 @@ fn terminal_pane(
                         style.opacity(1.0)
                     })
                     .child(terminal_pane_drag_handle(app_entity.clone(), index, cx))
-                    .child(terminal_pane_control_button(
-                        app_entity.clone(),
-                        float_id,
-                        HeroIconName::ArrowTopRightOnSquare,
-                        SharedString::from(workspace_i18n(
-                            language,
-                            "terminal.detach",
-                            "Open in Separate Window",
-                        )),
-                        pane_count > 1,
-                        cx,
-                        move |app, window, cx| app.float_terminal_pane(index, window, cx),
-                    ))
                     .child(terminal_pane_control_button(
                         app_entity.clone(),
                         collapse_id,

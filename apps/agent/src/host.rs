@@ -32,7 +32,6 @@ use codux_runtime_core::{
     project::project_list_payload,
 };
 use codux_runtime_live::{
-    agent_worktree::{AgentWorktreeControl, AgentWorktreeHost},
     ai_runtime::AIRuntimeBridge,
     ai_runtime_state::AIRuntimeStateService,
     host_metrics::sample_host_metrics,
@@ -66,11 +65,6 @@ type CandidateSlot = Arc<Mutex<Option<(String, String)>>>;
 /// registers by requesting `ai.stats`; the poller re-pushes fresh stats to them
 /// when the live AI runtime changes, so remote views tick like the desktop's.
 type AIStatsWatchers = Arc<Mutex<HashMap<String, HashSet<String>>>>;
-
-struct AgentWorktreeRuntime {
-    _control: Arc<AgentWorktreeControl>,
-    _host: Arc<dyn AgentWorktreeHost>,
-}
 
 #[derive(Clone)]
 struct AgentPairingState {
@@ -894,15 +888,7 @@ fn random_token() -> Result<String, String> {
 /// handle and the slot it has been stored in (for replies).
 async fn connect_serving_host(
     cfg: &AgentHostConfig,
-) -> Result<
-    (
-        Arc<dyn RemoteTransport>,
-        TransportSlot,
-        AgentPairingState,
-        AgentWorktreeRuntime,
-    ),
-    String,
-> {
+) -> Result<(Arc<dyn RemoteTransport>, TransportSlot, AgentPairingState), String> {
     let slot: TransportSlot = Arc::new(Mutex::new(None));
     let candidate: CandidateSlot = Arc::new(Mutex::new(None));
     let pairing = AgentPairingState::new()?;
@@ -910,16 +896,6 @@ async fn connect_serving_host(
     ai_runtime.stage_assets()?;
     let driver = Arc::new(TerminalManager::with_ai_runtime(Arc::clone(&ai_runtime)));
     let fanout = crate::terminals::TerminalFanout::new();
-    let agent_worktree_control =
-        AgentWorktreeControl::start(&crate::projects::agent_data_dir(), Arc::clone(&ai_runtime))?;
-    let agent_worktree_host: Arc<dyn AgentWorktreeHost> =
-        Arc::new(crate::agent_worktree::HeadlessAgentWorktreeHost::new(
-            Arc::clone(&driver),
-            Arc::clone(&slot),
-            fanout.clone(),
-        ));
-    agent_worktree_control.set_host(Arc::clone(&agent_worktree_host));
-    driver.bind_agent_worktree_control(Arc::clone(&agent_worktree_control));
     // On viewport-lease expiry, hand the viewport to another phone still viewing
     // the same agent terminal (if any) instead of snapping back to the host.
     {
@@ -1026,15 +1002,7 @@ async fn connect_serving_host(
         ai_stats_watchers,
     );
     spawn_terminal_status_poller(Arc::clone(&slot), ai_runtime);
-    Ok((
-        host,
-        slot,
-        pairing,
-        AgentWorktreeRuntime {
-            _control: agent_worktree_control,
-            _host: agent_worktree_host,
-        },
-    ))
+    Ok((host, slot, pairing))
 }
 
 /// Watch the live AI runtime and re-push `ai.stats` to watching devices whenever
@@ -1158,7 +1126,7 @@ impl codux_runtime_core::ai_stats::RemoteAICurrentSessionProvider
 /// Run the headless host until the process is stopped, printing the pairing
 /// candidate so a controller can connect.
 pub async fn run_host(cfg: AgentHostConfig) -> Result<(), String> {
-    let (host, _slot, pairing, _agent_worktree) = connect_serving_host(&cfg).await?;
+    let (host, _slot, pairing) = connect_serving_host(&cfg).await?;
     println!("Codux host ready.");
     println!("  device: {}", cfg.name);
     println!("  config: {}", crate::paths::config_path().display());

@@ -264,16 +264,9 @@ impl CoduxApp {
                     file_tree_children,
                     expanded_dirs: expanded_dirs.into_iter().collect(),
                     selection: FileMutationSelection::Single(relative_path.clone()),
-                    preview: Some(if directory {
-                        ("directory created".to_string(), false, false)
-                    } else {
-                        (String::new(), true, false)
-                    }),
                     git,
                     status: format!("{item_label} created: {relative_path}"),
                     clear_draft: true,
-                    saved_editor_path: None,
-                    saved_editor_content: None,
                 })
             },
         );
@@ -306,7 +299,7 @@ impl CoduxApp {
             self.invalidate_file_panel(cx);
             return;
         };
-        let Some(entry) = self.selected_file_entry() else {
+        if self.selected_file_entry().is_none() {
             self.status_message = "selected file entry is no longer available".to_string();
             self.normalize_selected_file_entry();
             self.invalidate_file_panel(cx);
@@ -321,7 +314,6 @@ impl CoduxApp {
             .cloned()
             .collect::<Vec<_>>();
         let runtime_service = self.runtime_service.clone();
-        let was_file = matches!(entry.kind, FileKind::File);
         self.spawn_file_mutation(
             format!("renaming file entry: {entry_path}"),
             "file rename task failed",
@@ -342,28 +334,15 @@ impl CoduxApp {
                 let file_tree_children =
                     load_file_mutation_children(&runtime_service, &project_path, &next_expanded)
                         .map_err(|error| file_mutation_refresh_error("file renamed", error))?;
-                let preview = if was_file {
-                    file_mutation_text_preview(
-                        &runtime_service,
-                        &project_path,
-                        &renamed_path,
-                        "file entry renamed",
-                    )
-                } else {
-                    ("directory renamed".to_string(), false, false)
-                };
                 let git = runtime_service.reload_project_git(&project_path);
                 Ok(FileMutationResult {
                     files,
                     file_tree_children,
                     expanded_dirs: next_expanded.into_iter().collect(),
                     selection: FileMutationSelection::Single(renamed_path.clone()),
-                    preview: Some(preview),
                     git,
                     status: format!("renamed file entry: {renamed_path}"),
                     clear_draft: true,
-                    saved_editor_path: None,
-                    saved_editor_content: None,
                 })
             },
         );

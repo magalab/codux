@@ -1,4 +1,4 @@
-use super::developer::{RuntimeToolBlockInput, settings_runtime_tool_block};
+use super::options::*;
 use super::widgets::*;
 use super::*;
 
@@ -114,4 +114,116 @@ pub(super) fn settings_ai_pane(
         .into_any_element(),
     ])
     .into_any_element()
+}
+
+struct RuntimeToolBlockInput<'a> {
+    label: String,
+    tool_key: &'static str,
+    model_key: &'static str,
+    permission: &'a str,
+    model: &'a str,
+    placeholder: &'static str,
+    include_permission: bool,
+    include_codex_effort: bool,
+    codex_effort: &'a str,
+    language: &'a str,
+}
+
+fn settings_runtime_tool_block(
+    input: RuntimeToolBlockInput<'_>,
+    window: &mut Window,
+    cx: &mut Context<CoduxApp>,
+) -> AnyElement {
+    let RuntimeToolBlockInput {
+        label,
+        tool_key,
+        model_key,
+        permission,
+        model,
+        placeholder,
+        include_permission,
+        include_codex_effort,
+        codex_effort,
+        language,
+    } = input;
+    let mut children = vec![
+        div()
+            .text_size(rems(0.875))
+            .line_height(rems(1.125))
+            .text_color(color(theme::TEXT))
+            .child(label)
+            .into_any_element(),
+    ];
+    if include_permission {
+        children.push(
+            settings_row(
+                settings_text(
+                    language,
+                    "settings.ai.permission.full_access_toggle",
+                    "Full Access",
+                ),
+                None,
+                settings_select_impl(
+                    tool_key,
+                    permission,
+                    runtime_tool_permission_options(language),
+                    window,
+                    cx,
+                    language,
+                    move |app, value, window, cx| {
+                        app.set_runtime_tool_permission(tool_key, value, window, cx)
+                    },
+                ),
+            )
+            .into_any_element(),
+        );
+    }
+    children.push(
+        settings_row(
+            settings_text(language, "settings.ai.tool.default_model", "Default Model"),
+            None,
+            settings_text_input(
+                SharedString::from(format!("settings-{model_key}")),
+                model,
+                placeholder,
+                false,
+                window,
+                cx,
+                move |app, value, window, cx| {
+                    app.set_runtime_tool_model(model_key, value, window, cx)
+                },
+            ),
+        )
+        .into_any_element(),
+    );
+    if include_codex_effort {
+        children.push(
+            settings_row(
+                settings_text(
+                    language,
+                    "settings.ai.tool.reasoning_effort",
+                    "Reasoning Effort",
+                ),
+                None,
+                settings_select_impl(
+                    "settings-codex-effort",
+                    codex_effort,
+                    codex_effort_options(language),
+                    window,
+                    cx,
+                    language,
+                    |app, value, window, cx| app.set_codex_effort(value, window, cx),
+                ),
+            )
+            .into_any_element(),
+        );
+    }
+
+    div()
+        .py(px(12.0))
+        .flex()
+        .flex_col()
+        .gap(px(2.0))
+        .children(children)
+        .into_any_element()
 }

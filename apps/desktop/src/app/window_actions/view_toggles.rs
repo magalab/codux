@@ -36,34 +36,7 @@ impl CoduxApp {
 
         match self.workspace_view {
             WorkspaceView::Terminal => {
-                // In split mode, if the file editor holds focus, Cmd+W closes the
-                // active file tab (and the split collapses once the last one is
-                // gone) instead of closing the terminal.
-                let close_split_file = self.workspace_split == Some(WorkspaceSplitKind::FileEditor)
-                    && self.active_file_editor_tab.is_some()
-                    && self.active_file_editor_split_focused(window, cx);
-                if close_split_file {
-                    if let Some(relative_path) = self.active_file_editor_tab.clone() {
-                        self.close_file_editor_tab(relative_path, window, cx);
-                        self.status_message = "file tab closed".to_string();
-                    }
-                } else {
-                    self.confirm_or_close_active_terminal_target(window, cx);
-                }
-            }
-            WorkspaceView::Files => {
-                if let Some(relative_path) = self.active_file_editor_tab.clone() {
-                    self.close_file_editor_tab(relative_path, window, cx);
-                    self.status_message = "file tab closed".to_string();
-                } else if self.selected_file_entry.take().is_some() {
-                    self.file_preview = "select a file to preview it".to_string();
-                    self.file_editable = false;
-                    self.file_dirty = false;
-                    self.status_message = "file preview closed".to_string();
-                } else {
-                    self.status_message = "no active file preview".to_string();
-                }
-                self.invalidate_file_panel(cx);
+                self.confirm_or_close_active_terminal_target(window, cx);
             }
             WorkspaceView::Review => {
                 self.status_message = "no active review item to close".to_string();
@@ -83,10 +56,6 @@ impl CoduxApp {
     ) {
         self.workspace_view = view;
         match view {
-            WorkspaceView::Files => {
-                self.assistant_panel = Some(AssistantPanel::FileManager);
-                self.refresh_files_panel_state_async(cx);
-            }
             WorkspaceView::Review => {
                 self.assistant_panel = None;
                 self.refresh_git_panel_state_async(cx);

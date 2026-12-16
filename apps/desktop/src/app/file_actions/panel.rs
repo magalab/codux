@@ -13,8 +13,6 @@ impl CoduxApp {
             file_selection_anchor: self.file_selection_anchor.clone(),
             file_tree_expanded_dirs: self.file_tree_expanded_dirs.clone(),
             file_tree_children: self.file_tree_children.clone(),
-            file_editor_tabs: self.file_editor_tabs.clone(),
-            active_file_editor_tab: self.active_file_editor_tab.clone(),
         }
     }
 
@@ -68,8 +66,6 @@ impl CoduxApp {
         self.file_selection_anchor = cached.file_selection_anchor;
         self.file_tree_expanded_dirs = cached.file_tree_expanded_dirs;
         self.file_tree_children = cached.file_tree_children;
-        self.file_editor_tabs = cached.file_editor_tabs;
-        self.active_file_editor_tab = cached.active_file_editor_tab;
         self.clear_file_name_draft();
         self.runtime_trace(
             "files",

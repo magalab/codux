@@ -27,17 +27,7 @@ impl CoduxApp {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(entry) = self.selected_file_entry() else {
-            self.status_message = "no selected file entry to preview".to_string();
-            self.invalidate_file_panel(cx);
-            return;
-        };
-        if matches!(entry.kind, FileKind::Directory) {
-            self.status_message = "directories are previewed in the file sidebar".to_string();
-            self.invalidate_file_panel(cx);
-            return;
-        }
-        self.open_file_preview_window(entry.relative_path, cx);
+        self.run_selected_file_system_action("open", cx);
     }
 
     pub(in crate::app) fn send_file_path_to_active_terminal(
@@ -66,28 +56,6 @@ impl CoduxApp {
             self.invalidate_file_panel(cx);
             return;
         };
-        self.run_file_system_action(action, entry_path, cx);
-    }
-
-    pub(in crate::app) fn run_active_file_editor_file_system_action(
-        &mut self,
-        action: &str,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(entry_path) = self.active_file_editor_tab.clone() else {
-            self.status_message = format!("no active file to {action}");
-            self.invalidate_file_panel(cx);
-            return;
-        };
-        self.run_file_system_action(action, entry_path, cx);
-    }
-
-    pub(in crate::app) fn run_file_entry_system_action(
-        &mut self,
-        action: &str,
-        entry_path: String,
-        cx: &mut Context<Self>,
-    ) {
         self.run_file_system_action(action, entry_path, cx);
     }
 

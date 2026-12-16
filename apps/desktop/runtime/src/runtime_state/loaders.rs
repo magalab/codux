@@ -137,10 +137,6 @@ fn load_ai_session_detail(
         })
 }
 
-fn load_notifications(support_dir: &Path) -> NotificationSummary {
-    NotificationService::new(support_dir.to_path_buf()).summary()
-}
-
 fn load_terminal_layout(support_dir: &Path, project_id: Option<&str>) -> TerminalLayoutSummary {
     TerminalLayoutService::new(support_dir.to_path_buf()).load(project_id)
 }
@@ -165,10 +161,6 @@ fn load_worktrees_from_state(
     } else {
         service.state_summary(project_id, project_path)
     }
-}
-
-fn load_update(support_dir: &Path, repo_root: PathBuf) -> UpdateSummary {
-    UpdateService::new(support_dir.to_path_buf(), repo_root).summary()
 }
 
 fn load_runtime_activity(support_dir: &Path) -> RuntimeActivitySummary {

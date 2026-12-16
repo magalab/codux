@@ -27,11 +27,6 @@ impl CoduxApp {
             .selected_project
             .as_ref()
             .map(|project| project.id.clone());
-        let selected_notification_channel_id = state
-            .notifications
-            .channels
-            .first()
-            .map(|channel| channel.id.clone());
         let selected_runtime_terminal_id = state
             .runtime_events
             .sessions
@@ -90,7 +85,6 @@ impl CoduxApp {
 
             settings_window: None,
             about_window: None,
-            update_dialog_window: None,
             git_clone_window: None,
             git_credentials_window: None,
             memory_manager_window: None,
@@ -107,21 +101,6 @@ impl CoduxApp {
             parent_main_window: None,
             parent_main_window_handle: None,
 
-            file_preview: "select a file to preview it".to_string(),
-            file_preview_window_path: None,
-            file_preview_window_content: String::new(),
-            file_preview_window_error: None,
-            file_preview_window_view: None,
-            file_editable: false,
-            file_dirty: false,
-            file_editor_tabs: Vec::new(),
-            active_file_editor_tab: None,
-            file_editor_states: HashMap::new(),
-            file_editor_state_lru: Vec::new(),
-            file_editor_loading_states: HashSet::new(),
-            file_search_open: false,
-            file_search_query: String::new(),
-            file_search_match_index: 0,
             file_directory: String::new(),
             selected_file_entry: None,
             selected_file_entries: HashSet::new(),
@@ -184,8 +163,6 @@ impl CoduxApp {
             selected_ai_session_id: None,
             ai_session_delete_confirm_id: None,
             selected_ai_provider_id,
-            selected_notification_channel_id,
-            notification_testing_channel_id: None,
             runtime_refresh_in_flight: false,
             runtime_ready: true,
             runtime_queue_busy: false,
@@ -233,7 +210,6 @@ impl CoduxApp {
             recording_shortcut_id: None,
             workspace_view: WorkspaceView::Terminal,
             stats_time_range: StatsTimeRange::ThirtyDays,
-            workspace_split: None,
             assistant_panel: None,
             project_column_collapsed: true,
             task_column_collapsed: false,
@@ -293,11 +269,6 @@ impl CoduxApp {
             worktree_creator_error: None,
             worktree_creator_loading: false,
             worktree_creator_submitting: false,
-            update_dialog_phase: UpdateDialogPhase::Checking,
-            update_dialog_status: None,
-            update_dialog_progress: None,
-            update_dialog_result: None,
-            update_dialog_error: None,
             tooltip_state: CoduxTooltipState::default(),
             ui_performance_counts: HashMap::new(),
             ui_performance_last_report_at: 0.0,
@@ -398,7 +369,6 @@ impl CoduxApp {
         match slot {
             AuxiliaryWindowSlot::Settings => &mut self.settings_window,
             AuxiliaryWindowSlot::About => &mut self.about_window,
-            AuxiliaryWindowSlot::UpdateDialog => &mut self.update_dialog_window,
             AuxiliaryWindowSlot::GitClone => &mut self.git_clone_window,
             AuxiliaryWindowSlot::GitCredentials => &mut self.git_credentials_window,
             AuxiliaryWindowSlot::ProjectEditor => &mut self.project_editor_window,
@@ -453,168 +423,6 @@ impl CoduxApp {
         app.project_editor_environment_variables = Vec::new();
         app.project_editor_next_environment_variable_id = 1;
         app
-    }
-
-    pub(in crate::app) fn new_file_editor_window_from_state(
-        relative_path: String,
-        state: RuntimeState,
-        runtime: RuntimeInventory,
-        runtime_service: RuntimeService,
-    ) -> Self {
-        let mut app = Self::new_settings_window_from_state(state, runtime, runtime_service);
-        app.window_mode = AppWindowMode::FileEditor;
-        app.status_message = format!("file editor opened: {relative_path}");
-        app.file_editor_tabs.clear();
-        app.file_editor_states.clear();
-        app.file_editor_state_lru.clear();
-        app.file_editor_loading_states.clear();
-        app.active_file_editor_tab = None;
-        app.add_file_editor_window_tab(relative_path);
-        app
-    }
-
-    pub(in crate::app) fn new_file_preview_window_from_state(
-        relative_path: String,
-        state: RuntimeState,
-        runtime: RuntimeInventory,
-        runtime_service: RuntimeService,
-    ) -> Self {
-        let mut app = Self::new_settings_window_from_state(state, runtime, runtime_service);
-        app.window_mode = AppWindowMode::FilePreview;
-        app.status_message = format!("file preview opened: {relative_path}");
-        app.file_preview_window_path = Some(relative_path);
-        app.file_preview_window_content.clear();
-        app.file_preview_window_error = None;
-        app
-    }
-
-    pub(in crate::app) fn open_file_editor_window(
-        &mut self,
-        relative_path: String,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(project) = &self.state.selected_project else {
-            self.status_message = "no selected project to open file editor".to_string();
-            self.invalidate_file_panel(cx);
-            return;
-        };
-        let title = format!(
-            "{} - {}",
-            file_editor::file_editor_window_title(&relative_path),
-            project.name
-        );
-        let state = self.state.clone();
-        let runtime = self.runtime.clone();
-        let runtime_service = self.runtime_service.clone();
-        let window_appearance = self.window_appearance;
-        let bounds = Bounds::centered(None, size(px(900.0), px(640.0)), cx);
-        let opened_path = relative_path.clone();
-        let result = cx.open_window(
-            WindowOptions {
-                titlebar: Some(theme::codux_child_titlebar(SharedString::from(title))),
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                window_min_size: Some(size(px(520.0), px(360.0))),
-                ..Default::default()
-            },
-            move |window, cx| {
-                macos_window::configure_document_child_window_controls(window);
-                let mut app = CoduxApp::new_file_editor_window_from_state(
-                    relative_path,
-                    state,
-                    runtime,
-                    runtime_service,
-                );
-                app.window_appearance = window_appearance;
-                theme::apply_component_theme_for_appearance(
-                    &app.state.settings.theme,
-                    &app.state.settings.theme_color,
-                    window_appearance,
-                    Some(window),
-                    cx,
-                );
-                let view = cx.new(|_| app);
-                view.update(cx, |app, cx| {
-                    app.ensure_active_file_editor_state(window, cx);
-                    app.refresh_window_runtime_data(cx);
-                });
-                cx.new(|cx| Root::new(view, window, cx))
-            },
-        );
-        self.status_message = match result {
-            Ok(handle) => {
-                self.register_child_window_handle(handle.into());
-                format!("file editor window opened: {opened_path}")
-            }
-            Err(error) => format!("failed to open file editor window: {error}"),
-        };
-        self.invalidate_file_panel(cx);
-    }
-
-    pub(in crate::app) fn open_file_preview_window(
-        &mut self,
-        relative_path: String,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(project) = &self.state.selected_project else {
-            self.status_message = "no selected project to open file preview".to_string();
-            self.invalidate_file_panel(cx);
-            return;
-        };
-        let preview_kind = file_editor::file_preview_kind_for_path(&relative_path);
-        if preview_kind == file_editor::FilePreviewKind::External {
-            self.open_file_entry_external(relative_path, cx);
-            return;
-        }
-        let title = format!(
-            "{} - {}",
-            file_editor::file_editor_window_title(&relative_path),
-            project.name
-        );
-        let state = self.state.clone();
-        let runtime = self.runtime.clone();
-        let runtime_service = self.runtime_service.clone();
-        let window_appearance = self.window_appearance;
-        let bounds = Bounds::centered(None, size(px(880.0), px(640.0)), cx);
-        let opened_path = relative_path.clone();
-        let result = cx.open_window(
-            WindowOptions {
-                titlebar: Some(theme::codux_child_titlebar(SharedString::from(title))),
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                window_min_size: Some(size(px(520.0), px(360.0))),
-                ..Default::default()
-            },
-            move |window, cx| {
-                macos_window::configure_document_child_window_controls(window);
-                let mut app = CoduxApp::new_file_preview_window_from_state(
-                    relative_path,
-                    state,
-                    runtime,
-                    runtime_service,
-                );
-                app.window_appearance = window_appearance;
-                theme::apply_component_theme_for_appearance(
-                    &app.state.settings.theme,
-                    &app.state.settings.theme_color,
-                    window_appearance,
-                    Some(window),
-                    cx,
-                );
-                let view = cx.new(|_| app);
-                view.update(cx, |app, cx| {
-                    app.load_file_preview_window_content_async(cx);
-                    app.refresh_window_runtime_data(cx);
-                });
-                cx.new(|cx| Root::new(view, window, cx))
-            },
-        );
-        self.status_message = match result {
-            Ok(handle) => {
-                self.register_child_window_handle(handle.into());
-                format!("file preview window opened: {opened_path}")
-            }
-            Err(error) => format!("failed to open file preview window: {error}"),
-        };
-        self.invalidate_file_panel(cx);
     }
 
     pub(in crate::app) fn refresh_window_runtime_data(&mut self, cx: &mut Context<Self>) {
@@ -722,7 +530,6 @@ impl CoduxApp {
         for handle in [
             &mut self.settings_window,
             &mut self.about_window,
-            &mut self.update_dialog_window,
             &mut self.git_clone_window,
             &mut self.git_credentials_window,
             &mut self.memory_manager_window,
@@ -744,7 +551,6 @@ impl CoduxApp {
         let handles = [
             &mut self.settings_window,
             &mut self.about_window,
-            &mut self.update_dialog_window,
             &mut self.git_clone_window,
             &mut self.git_credentials_window,
             &mut self.memory_manager_window,

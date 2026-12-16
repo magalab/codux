@@ -71,12 +71,6 @@ impl CoduxApp {
                     {
                         view.update(cx, |_view, cx| cx.notify());
                     }
-                } else if self.workspace_view == WorkspaceView::Files {
-                    if !self.update_file_editor_workspace_view(cx)
-                        && let Some(view) = &self.workspace_body_view
-                    {
-                        view.update(cx, |_view, cx| cx.notify());
-                    }
                 } else if self.workspace_view == WorkspaceView::Review {
                     if !self.update_review_workspace_view(cx)
                         && let Some(view) = &self.workspace_body_view

@@ -58,51 +58,6 @@ impl CoduxApp {
         true
     }
 
-    pub(in crate::app) fn copy_active_file_editor_path_to_clipboard(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        let Some(path) = self.active_file_editor_tab.clone() else {
-            self.status_message = "no active file to copy".to_string();
-            self.invalidate_file_panel(cx);
-            return true;
-        };
-        self.copy_file_path_to_clipboard(path, cx)
-    }
-
-    pub(in crate::app) fn copy_file_path_to_clipboard(
-        &mut self,
-        path: String,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        let Some(project_path) = self.selected_worktree_path() else {
-            self.status_message = "no selected project for file copy".to_string();
-            self.invalidate_file_panel(cx);
-            return true;
-        };
-        let full_path = codux_runtime::path::join_path(&project_path, &path);
-        let mut entries = vec![gpui::ClipboardEntry::String(gpui::ClipboardString::new(
-            full_path.clone(),
-        ))];
-        if self
-            .state
-            .selected_project
-            .as_ref()
-            .is_some_and(|project| project.runtime_target.is_local())
-        {
-            entries.insert(
-                0,
-                gpui::ClipboardEntry::ExternalPaths(gpui::ExternalPaths(
-                    vec![PathBuf::from(full_path)].into(),
-                )),
-            );
-        }
-        cx.write_to_clipboard(ClipboardItem { entries });
-        self.status_message = format!("copied file path: {path}");
-        self.invalidate_file_panel(cx);
-        true
-    }
-
     pub(in crate::app) fn paste_clipboard_file_entries(
         &mut self,
         payload: ClipboardFilePayload,
@@ -138,7 +93,7 @@ impl CoduxApp {
             self.invalidate_file_panel(cx);
             return;
         };
-        let Some(entry) = self.selected_file_entry() else {
+        if self.selected_file_entry().is_none() {
             self.status_message = "selected file entry is no longer available".to_string();
             self.normalize_selected_file_entry();
             self.invalidate_file_panel(cx);
@@ -153,7 +108,6 @@ impl CoduxApp {
             .cloned()
             .collect::<Vec<_>>();
         let runtime_service = self.runtime_service.clone();
-        let was_file = matches!(entry.kind, FileKind::File);
         self.spawn_file_mutation(
             format!("copying file entry: {entry_path}"),
             "file copy task failed",
@@ -167,28 +121,15 @@ impl CoduxApp {
                 let file_tree_children =
                     load_file_mutation_children(&runtime_service, &project_path, &expanded_dirs)
                         .map_err(|error| file_mutation_refresh_error("file copied", error))?;
-                let preview = if was_file {
-                    file_mutation_text_preview(
-                        &runtime_service,
-                        &project_path,
-                        &copied_path,
-                        "file entry copied",
-                    )
-                } else {
-                    ("directory copied".to_string(), false, false)
-                };
                 let git = runtime_service.reload_project_git(&project_path);
                 Ok(FileMutationResult {
                     files,
                     file_tree_children,
                     expanded_dirs: expanded_dirs.into_iter().collect(),
                     selection: FileMutationSelection::Single(copied_path.clone()),
-                    preview: Some(preview),
                     git,
                     status: format!("copied file entry: {copied_path}"),
                     clear_draft: false,
-                    saved_editor_path: None,
-                    saved_editor_content: None,
                 })
             },
         );
@@ -272,14 +213,6 @@ impl CoduxApp {
                 let file_tree_children =
                     load_file_mutation_children(&runtime_service, &project_path, &expanded_dirs)
                         .map_err(|error| file_mutation_refresh_error("clipboard pasted", error))?;
-                let preview = selected.as_ref().map(|path| {
-                    file_mutation_text_preview(
-                        &runtime_service,
-                        &project_path,
-                        path,
-                        "clipboard file pasted",
-                    )
-                });
                 let git = runtime_service.reload_project_git(&project_path);
                 Ok(FileMutationResult {
                     files,
@@ -289,7 +222,6 @@ impl CoduxApp {
                         .clone()
                         .map(FileMutationSelection::Single)
                         .unwrap_or_default(),
-                    preview,
                     git,
                     status: if pasted_image_count > 0 {
                         format!("clipboard image{} pasted", plural(pasted_image_count))
@@ -297,8 +229,6 @@ impl CoduxApp {
                         "clipboard file pasted".to_string()
                     },
                     clear_draft: false,
-                    saved_editor_path: None,
-                    saved_editor_content: None,
                 })
             },
         );

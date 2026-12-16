@@ -5,19 +5,17 @@ use crate::{
 };
 use anyhow::Result;
 use codux_runtime::{
-    ai_history::{AIHistorySummary, AISessionForkRequest, AISessionForkTarget, AISessionSummary},
+    ai_history::{AIHistorySummary, AISessionSummary},
     ai_history_indexer::AIHistoryEvent,
     dialog::{
         LocalizedAlertDialogRequest, LocalizedConfirmDialogRequest, LocalizedOpenDialogRequest,
     },
-    file_editor_layout::{FileEditorLayoutSummary, FileEditorTabSummary},
     files::FileChangeEvent,
     git::{
         GitBranchSummary, GitCommitSummary, GitCredentials, GitFileStatus, GitRemoteSummary,
         GitReviewContentSummary, GitReviewSummary, GitSummary,
     },
     i18n::translate,
-    notification::{NotificationChannelConfig, NotificationDispatchRequest},
     project_activity::ProjectActivityEvent,
     project_open::ProjectOpenApplicationSummary,
     project_store::{
@@ -57,7 +55,6 @@ use gpui::{
 use gpui_component::{
     ActiveTheme, Disableable, ElementExt, Icon, Root, Sizable, Size, VirtualListScrollHandle,
     button::{Button, ButtonCustomVariant, ButtonVariants},
-    input::{Input, InputEvent, InputState},
     menu::{ContextMenuExt, DropdownMenu, PopupMenu, PopupMenuItem},
     resizable::{ResizableState, h_resizable, resizable_panel, v_resizable},
     spinner::Spinner,
@@ -87,7 +84,6 @@ mod app_render;
 mod app_select;
 mod app_state;
 mod file_actions;
-mod file_editor;
 mod formatting;
 mod git_actions;
 pub(crate) mod macos_window;
@@ -109,7 +105,6 @@ mod ssh_remote_actions;
 mod status_bar;
 mod task_column;
 mod terminal_actions;
-mod terminal_float;
 mod terminal_state;
 mod terminal_worktree_actions;
 #[cfg(test)]
@@ -121,7 +116,6 @@ mod window_actions;
 mod window_shell;
 mod work_scheduler;
 mod workspace;
-mod workspace_files;
 mod workspace_review;
 mod workspace_shared;
 mod workspace_stats;
@@ -145,9 +139,9 @@ pub(crate) const ASSISTANT_PANEL_WIDTH: f32 = 320.0;
 
 use self::{
     ai_history_mapping::{
-        AI_SESSION_FORK_TARGETS, ai_history_should_replace, ai_history_summary_from_project_state,
+        ai_history_should_replace, ai_history_summary_from_project_state,
         ai_history_summary_from_state_or_status, ai_history_worktree_request,
-        ai_session_fork_command, ai_session_restore_command,
+        ai_session_restore_command,
         normalized_ai_history_snapshot_to_summary,
         normalized_global_ai_history_snapshot_to_summary,
     },
@@ -165,8 +159,7 @@ use self::{
         GIT_CREDENTIALS_COMPACT_HEIGHT, GIT_CREDENTIALS_WINDOW_WIDTH, GitOperationCompletion, PendingTerminalClose,
         ProjectEnvironmentVariableDraft, ProjectSwitchLoad, ProjectSwitchPrimaryLoad,
         ProjectSwitchTaskLoad, ProjectSwitchTerminalLoad, RuntimeActivityTickResult,
-        RuntimeScheduledRefresh, TerminalCloseTarget, UpdateDialogPhase,
-        WorktreeScopeKey, WorktreeSidebarLoad, WorktreeSwitchLoad, app_git_review, app_now_seconds,
+        RuntimeScheduledRefresh, TerminalCloseTarget, WorktreeScopeKey, WorktreeSidebarLoad, WorktreeSwitchLoad, app_git_review, app_now_seconds,
         current_worktree_scope_key, git_status_tree_key, project_environment_variable_drafts,
         resize_git_credentials_window, settings_with_active_restart_locked_values,
         worktree_summary_has_rows, worktree_terminal_storage_key,
@@ -188,9 +181,8 @@ use self::{
         TaskColumnHeaderView, TaskColumnView, TaskSessionDrag, TaskSessionListView,
         TaskTerminalListView, TaskWorktreeListView,
     },
-    terminal_float::{TerminalFloatRequest, terminal_float_window},
     terminal_state::{
-        SpawnTerminalTabsInput, TerminalSplitDirection, TerminalSplitLocation, TerminalSplitScope,
+        SpawnTerminalTabsInput, TerminalSplitDirection, TerminalSplitScope,
         collapsed_terminal_slots_from_layout, normalize_terminal_restore_state,
         prepare_memory_launch_artifacts, refresh_terminal_pane_config,
         restore_terminal_tabs_skeleton, spawn_terminal_tabs, terminal_config_for_settings,
@@ -198,7 +190,7 @@ use self::{
         terminal_pane_summary, terminal_pane_terminal_id, terminal_panes_are_foreign_to_owner,
         terminal_pty_config_for_terminal_id, terminal_restore_plan_for_language,
         terminal_split_tree_equal, terminal_split_tree_for_panes, terminal_split_tree_insert_pane,
-        terminal_split_tree_insert_pane_root, terminal_split_tree_location_for_pane,
+        terminal_split_tree_insert_pane_root,
         terminal_split_tree_remove_pane, terminal_split_tree_update_ratios,
         terminal_split_tree_with_restored_location, terminal_top_grid_for_panes,
         terminal_top_ratios_for_panes, terminal_top_ratios_from_grid, top_terminal_id,
@@ -206,7 +198,7 @@ use self::{
     types::*,
     ui_helpers::{
         assistant_header_icon_button, column_header, dialog_button_label, dialog_cancel_button,
-        dialog_footer_bar, dialog_primary_button, dialog_secondary_button, empty_label,
+        dialog_footer_bar, dialog_primary_button, empty_label,
         header_icon_button_loading, window_close_control,
     },
     ui_invalidation::UiRegion,

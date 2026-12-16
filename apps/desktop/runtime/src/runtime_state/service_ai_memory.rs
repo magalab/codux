@@ -33,26 +33,6 @@ impl RuntimeService {
             })
     }
 
-    pub fn fork_ai_session(
-        &self,
-        request: AISessionForkRequest,
-    ) -> Result<AISessionForkResult, String> {
-        let mut args = serde_json::Map::new();
-        args.insert("projectId".to_string(), request.project_id.clone().into());
-        args.insert("projectName".to_string(), request.project_name.clone().into());
-        args.insert("sessionId".to_string(), request.session_id.clone().into());
-        args.insert(
-            "targetTool".to_string(),
-            serde_json::to_value(request.target_tool).map_err(|error| error.to_string())?,
-        );
-        if let Some(result) = self.hosted_ai_session(&request.project_path, "fork", args) {
-            return result.and_then(|value| {
-                serde_json::from_value(value).map_err(|error| error.to_string())
-            });
-        }
-        AIHistoryService::new(self.support_dir.clone()).fork_project_session(request)
-    }
-
     pub fn rename_ai_session(
         &self,
         project_path: &str,
@@ -88,41 +68,5 @@ impl RuntimeService {
         }
         AIHistoryService::new(self.support_dir.clone())
             .remove_project_session(project_path, session_id)
-    }
-
-    pub fn reload_notifications(&self) -> NotificationSummary {
-        load_notifications(&self.support_dir)
-    }
-
-    pub fn toggle_notification_channel(
-        &self,
-        channel_id: &str,
-    ) -> Result<NotificationSummary, String> {
-        NotificationService::new(self.support_dir.clone()).toggle_channel(channel_id)
-    }
-
-    pub fn set_notification_channel_enabled(
-        &self,
-        channel_id: &str,
-        enabled: bool,
-    ) -> Result<NotificationSummary, String> {
-        NotificationService::new(self.support_dir.clone()).set_channel_enabled(channel_id, enabled)
-    }
-
-    pub fn update_notification_channel_string(
-        &self,
-        channel_id: &str,
-        key: &str,
-        value: &str,
-    ) -> Result<NotificationSummary, String> {
-        NotificationService::new(self.support_dir.clone())
-            .update_channel_string(channel_id, key, value)
-    }
-
-    pub fn test_notification_channel(
-        &self,
-        channel_id: &str,
-    ) -> Result<NotificationDispatchResult, String> {
-        NotificationService::new(self.support_dir.clone()).test_channel(channel_id)
     }
 }

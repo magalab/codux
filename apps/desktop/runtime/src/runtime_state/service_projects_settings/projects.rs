@@ -216,7 +216,6 @@ impl RuntimeService {
         }
 
         let terminal_layout = TerminalLayoutService::new(self.support_dir.clone());
-        let file_editor_layout = FileEditorLayoutService::new(self.support_dir.clone());
         let obsolete_cache = crate::persistent_cache::PersistentCacheStore::for_support_dir(
             self.support_dir.clone(),
         )
@@ -224,7 +223,6 @@ impl RuntimeService {
 
         for workspace_id in workspace_ids {
             let _ = terminal_layout.delete(workspace_id);
-            let _ = file_editor_layout.delete(workspace_id);
             if let Some(cache) = obsolete_cache.as_ref() {
                 let _ = cache.delete_json("file-tree-state", workspace_id);
                 let _ = cache.delete_json("git-ui-state", workspace_id);

@@ -8,11 +8,9 @@ use crate::heroicons::HeroIconName;
 use crate::theme::{self, color};
 use codux_runtime::{
     i18n::translate,
-    notification::NotificationSummary,
     remote::{RemotePairingInfo, RemotePendingPairing, RemoteSummary},
     settings::{SettingsSummary, locale_from_language_setting},
     tool_permissions::ToolPermissionsSummary,
-    update::UpdateSummary,
 };
 use gpui::{
     AnyElement, AppContext, Context, InteractiveElement, IntoElement, ParentElement, Pixels, Rems,
@@ -38,12 +36,8 @@ mod widgets;
 mod ai;
 #[path = "panes/appearance.rs"]
 mod appearance;
-#[path = "panes/developer.rs"]
-mod developer;
 #[path = "panes/general.rs"]
 mod general;
-#[path = "panes/notifications.rs"]
-mod notifications;
 #[path = "panes/remote/mod.rs"]
 mod remote;
 #[path = "panes/shortcuts.rs"]
@@ -54,9 +48,7 @@ mod wsl;
 use self::{
     ai::settings_ai_pane,
     appearance::settings_appearance_pane,
-    developer::settings_developer_pane,
     general::settings_general_pane,
-    notifications::settings_notifications_pane,
     remote::{
         SettingsRemotePaneInput, remote_connect_overlay, remote_pairing_overlay,
         remote_pending_pairing_overlay, settings_remote_pane,
@@ -71,11 +63,9 @@ pub(super) enum SettingsPane {
     General,
     Appearance,
     AI,
-    Notifications,
     Remote,
     Shortcuts,
     Wsl,
-    Developer,
 }
 
 impl SettingsPane {
@@ -84,21 +74,17 @@ impl SettingsPane {
             Self::General => "settings.tab.general",
             Self::Appearance => "settings.tab.appearance",
             Self::AI => "settings.tab.ai",
-            Self::Notifications => "settings.tab.notifications",
             Self::Remote => "settings.tab.remote",
             Self::Shortcuts => "settings.tab.shortcuts",
             Self::Wsl => "settings.tab.wsl",
-            Self::Developer => "settings.tab.developer",
         };
         match self {
             Self::General => settings_text(language, key, "General"),
             Self::Appearance => settings_text(language, key, "Appearance"),
             Self::AI => settings_text(language, key, "AI"),
-            Self::Notifications => settings_text(language, key, "Notifications"),
             Self::Remote => settings_text(language, key, "Remote"),
             Self::Shortcuts => settings_text(language, key, "Shortcuts"),
             Self::Wsl => settings_text(language, key, "WSL"),
-            Self::Developer => settings_text(language, key, "Developer"),
         }
     }
 
@@ -107,11 +93,9 @@ impl SettingsPane {
             Self::General => HeroIconName::Cog6Tooth,
             Self::Appearance => HeroIconName::Swatch,
             Self::AI => HeroIconName::CpuChip,
-            Self::Notifications => HeroIconName::Bell,
             Self::Remote => HeroIconName::GlobeAlt,
             Self::Shortcuts => HeroIconName::CommandLine,
             Self::Wsl => HeroIconName::ComputerDesktop,
-            Self::Developer => HeroIconName::WrenchScrewdriver,
         }
     }
 
@@ -120,15 +104,13 @@ impl SettingsPane {
     }
 }
 
-const SETTINGS_PANES: [SettingsPane; 8] = [
+const SETTINGS_PANES: [SettingsPane; 6] = [
     SettingsPane::General,
     SettingsPane::Appearance,
     SettingsPane::AI,
-    SettingsPane::Notifications,
     SettingsPane::Remote,
     SettingsPane::Shortcuts,
     SettingsPane::Wsl,
-    SettingsPane::Developer,
 ];
 
 pub(super) fn settings_text(language: &str, key: &str, fallback: &str) -> String {
@@ -362,7 +344,6 @@ fn settings_pane_body(
             &app.state.settings,
             app.pending_restart_language.as_deref(),
             &app.terminal_font_families,
-            &app.state.update,
             window,
             cx,
         ),
@@ -375,14 +356,6 @@ fn settings_pane_body(
         SettingsPane::AI => settings_ai_pane(
             &app.state.settings,
             &app.state.tool_permissions,
-            window,
-            cx,
-        ),
-        SettingsPane::Notifications => settings_notifications_pane(
-            &app.state.notifications,
-            app.selected_notification_channel_id.as_deref(),
-            app.notification_testing_channel_id.as_deref(),
-            app.state.settings.language.as_str(),
             window,
             cx,
         ),
@@ -422,7 +395,6 @@ fn settings_pane_body(
             window,
             cx,
         ),
-        SettingsPane::Developer => settings_developer_pane(&app.state.settings, window, cx),
     }
     .into_any_element()
 }

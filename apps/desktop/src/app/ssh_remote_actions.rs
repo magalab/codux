@@ -1135,23 +1135,10 @@ impl CoduxApp {
             return;
         }
 
-        let channels = self
-            .state
-            .notifications
-            .channels
-            .iter()
-            .filter(|channel| channel.enabled && !channel.endpoint.trim().is_empty())
-            .map(|channel| NotificationChannelConfig {
-                id: channel.id.clone(),
-                endpoint: channel.endpoint.clone(),
-                token: channel.token.clone(),
-            })
-            .collect::<Vec<_>>();
         let locale = locale_from_language_setting(&self.state.settings.language);
 
         for completion in completions {
             let service = self.runtime_service.clone();
-            let channels = channels.clone();
             let locale = locale.clone();
             codux_runtime::async_runtime::spawn_blocking(move || {
                 let title = if completion.was_interrupted {
@@ -1169,21 +1156,12 @@ impl CoduxApp {
                 } else {
                     project_name.to_string()
                 };
-                let body = completion.project_name.clone();
                 let group = "codux-task";
                 if let Err(error) = service.show_native_notification(&native_title, &title, group) {
                     service.runtime_trace_frontend(
                         "notification",
                         &format!("native notification failed error={error}"),
                     );
-                }
-                if !channels.is_empty() {
-                    service.dispatch_notification_channels(NotificationDispatchRequest {
-                        channels,
-                        title,
-                        body,
-                        group: group.to_string(),
-                    });
                 }
             });
         }
@@ -1430,7 +1408,7 @@ impl CoduxApp {
     pub(super) fn apply_file_change_events(
         &mut self,
         events: Vec<FileChangeEvent>,
-        cx: &mut Context<Self>,
+        _cx: &mut Context<Self>,
     ) -> usize {
         let selected_path = self
             .state
@@ -1458,9 +1436,7 @@ impl CoduxApp {
             self.normalize_selected_file_entry();
         }
 
-        let reloaded_tabs = self.reload_clean_file_editor_tabs_for_file_events(&events, cx);
-
-        applied + reloaded_tabs
+        applied
     }
 }
 

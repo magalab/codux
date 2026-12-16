@@ -24,9 +24,8 @@ impl CoduxApp {
     ) -> impl IntoElement {
         let active_index = match self.workspace_view {
             WorkspaceView::Terminal => 0,
-            WorkspaceView::Files => 1,
-            WorkspaceView::Review => 2,
-            WorkspaceView::Stats => 3,
+            WorkspaceView::Review => 1,
+            WorkspaceView::Stats => 2,
         };
         let has_project_context = self.state.selected_project.is_some();
         column_header(
@@ -344,12 +343,10 @@ fn workspace_segmented_tabs(
     let app_entity = cx.entity();
     let locale = locale_from_language_setting(language);
     let terminal_label = translate(&locale, "workspace.create_split.terminal", "Terminal");
-    let files_label = translate(&locale, "titlebar.files", "Files");
     let review_label = translate(&locale, "titlebar.review", "Review");
     let stats_label = translate(&locale, "titlebar.stats", "Stats");
     let tabs = [
         (HeroIconName::CommandLine, terminal_label),
-        (HeroIconName::Document, files_label),
         (HeroIconName::ArrowPathRoundedSquare, review_label),
         (HeroIconName::ChartBar, stats_label),
     ];
@@ -386,12 +383,11 @@ fn workspace_segmented_tabs(
                 .when(enabled, |this| {
                     this.cursor_pointer().on_click(move |_, window, cx| {
                         cx.update_entity(&click_entity, |app, cx| {
-                            if index == 3 {
+                            if index == 2 {
                                 app.show_stats_workspace_view(window, cx);
                             } else {
                                 let view = match index {
                                     0 => WorkspaceView::Terminal,
-                                    1 => WorkspaceView::Files,
                                     _ => WorkspaceView::Review,
                                 };
                                 app.set_workspace_view(view, window, cx);

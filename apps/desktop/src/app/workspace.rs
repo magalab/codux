@@ -3,7 +3,7 @@ use super::*;
 impl CoduxApp {
     pub(in crate::app) fn workspace_body(
         &mut self,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         div()
@@ -17,7 +17,6 @@ impl CoduxApp {
             .min_h_0()
             .child(match self.workspace_view {
                 WorkspaceView::Terminal => self.terminal_workspace_body(cx).into_any_element(),
-                WorkspaceView::Files => self.files_workspace_body(window, cx).into_any_element(),
                 WorkspaceView::Review => div()
                     .flex_1()
                     .size_full()

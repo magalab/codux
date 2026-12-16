@@ -22,21 +22,14 @@ fn new_remote_host_runtime(
             support_dir: support_dir.clone(),
             ai_runtime,
         });
-    let runtime = Arc::new(
+    Arc::new(
         RemoteHostRuntime::new_with_ai_history_current_sessions_and_terminals(
             support_dir,
             ai_history,
             current_sessions,
             terminals,
         ),
-    );
-    if let Err(error) = runtime.enable_agent_worktree_control() {
-        crate::runtime_trace::runtime_trace(
-            "agent-worktree",
-            &format!("failed to start desktop control: {error}"),
-        );
-    }
-    runtime
+    )
 }
 
 struct DesktopAICurrentSessionProvider {

@@ -97,11 +97,6 @@ impl CoduxApp {
             .selected_project
             .as_ref()
             .map(|project| project.id.clone());
-        let selected_notification_channel_id = state
-            .notifications
-            .channels
-            .first()
-            .map(|channel| channel.id.clone());
         let selected_runtime_terminal_id = state
             .runtime_events
             .sessions
@@ -173,7 +168,6 @@ impl CoduxApp {
 
             settings_window: None,
             about_window: None,
-            update_dialog_window: None,
             git_clone_window: None,
             git_credentials_window: None,
             memory_manager_window: None,
@@ -190,21 +184,6 @@ impl CoduxApp {
             parent_main_window: None,
             parent_main_window_handle: None,
 
-            file_preview: "select a file to preview it".to_string(),
-            file_preview_window_path: None,
-            file_preview_window_content: String::new(),
-            file_preview_window_error: None,
-            file_preview_window_view: None,
-            file_editable: false,
-            file_dirty: false,
-            file_editor_tabs: Vec::new(),
-            active_file_editor_tab: None,
-            file_editor_states: HashMap::new(),
-            file_editor_state_lru: Vec::new(),
-            file_editor_loading_states: HashSet::new(),
-            file_search_open: false,
-            file_search_query: String::new(),
-            file_search_match_index: 0,
             file_directory: String::new(),
             selected_file_entry: None,
             selected_file_entries: HashSet::new(),
@@ -267,8 +246,6 @@ impl CoduxApp {
             selected_ai_session_id: None,
             ai_session_delete_confirm_id: None,
             selected_ai_provider_id,
-            selected_notification_channel_id,
-            notification_testing_channel_id: None,
             runtime_refresh_in_flight: false,
             runtime_ready: false,
             runtime_queue_busy: false,
@@ -316,7 +293,6 @@ impl CoduxApp {
             recording_shortcut_id: None,
             workspace_view: WorkspaceView::Terminal,
             stats_time_range: StatsTimeRange::ThirtyDays,
-            workspace_split: None,
             assistant_panel: None,
             project_column_collapsed: true,
             task_column_collapsed: false,
@@ -376,11 +352,6 @@ impl CoduxApp {
             worktree_creator_error: None,
             worktree_creator_loading: false,
             worktree_creator_submitting: false,
-            update_dialog_phase: UpdateDialogPhase::Checking,
-            update_dialog_status: None,
-            update_dialog_progress: None,
-            update_dialog_result: None,
-            update_dialog_error: None,
             tooltip_state: CoduxTooltipState::default(),
             ui_performance_counts: HashMap::new(),
             ui_performance_last_report_at: 0.0,
@@ -591,7 +562,6 @@ impl CoduxApp {
         let handles = [
             &mut self.settings_window,
             &mut self.about_window,
-            &mut self.update_dialog_window,
             &mut self.git_clone_window,
             &mut self.git_credentials_window,
             &mut self.memory_manager_window,

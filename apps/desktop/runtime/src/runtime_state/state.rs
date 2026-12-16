@@ -24,7 +24,6 @@ impl RuntimeState {
         let ai_session_detail = ai_history.sessions.first().and_then(|session| {
             selected_path.map(|path| load_ai_session_detail(&support_dir, path, &session.id))
         });
-        let notifications = load_notifications(&support_dir);
         let worktrees = load_worktrees_from_state(
             &support_dir,
             selected_project.as_ref().map(|project| project.id.as_str()),
@@ -38,7 +37,6 @@ impl RuntimeState {
         let terminal_layout_owner = runtime_model_scope_key(selected_project.as_ref(), &worktrees);
         let terminal_layout = load_terminal_layout(&support_dir, terminal_layout_owner.as_deref());
         let terminal_runtime = TerminalRuntimeSummary::default();
-        let update = load_update(&support_dir, std::env::current_dir().unwrap_or_default());
         let runtime_activity = load_runtime_activity(&support_dir);
         let runtime_events = load_runtime_events();
         let ai_runtime_state = load_ai_runtime_state(&support_dir, &runtime_events);
@@ -66,11 +64,9 @@ impl RuntimeState {
             ai_history_stats,
             ai_history_stats_fingerprint: 0,
             ai_session_detail,
-            notifications,
             worktrees,
             terminal_layout,
             terminal_runtime,
-            update,
             runtime_activity,
             runtime_events,
             ai_runtime_state,
@@ -101,7 +97,6 @@ impl RuntimeState {
             self.ai_history.sessions.first().map(|session| {
                 load_ai_session_detail(&self.support_dir, &project.path, &session.id)
             });
-        self.notifications = load_notifications(&self.support_dir);
         self.worktrees = load_worktrees_from_state(
             &self.support_dir,
             Some(&project.id),

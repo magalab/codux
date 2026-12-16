@@ -391,22 +391,6 @@ pub(crate) fn create_terminal(
     Ok(terminal)
 }
 
-pub(crate) fn broadcast_terminal_list(
-    driver: &TerminalManager,
-    transport: &TransportSlot,
-    fanout_state: &TerminalFanout,
-) {
-    send(
-        transport,
-        None,
-        json!({
-            "type": REMOTE_TERMINAL_LIST,
-            "payload": list_payload(driver, fanout_state),
-        }),
-        false,
-    );
-}
-
 fn baseline_viewport(payload: &Value) -> Option<BaselineViewport> {
     let cols = payload
         .get("viewportCols")

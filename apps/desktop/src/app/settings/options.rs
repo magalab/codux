@@ -69,16 +69,6 @@ pub(super) fn ai_background_refresh_options() -> Vec<(String, SharedString)> {
     ])
 }
 
-pub(super) fn developer_refresh_options() -> Vec<(String, SharedString)> {
-    interval_options(&[
-        ("1", "1 sec"),
-        ("2", "2 sec"),
-        ("3", "3 sec"),
-        ("5", "5 sec"),
-        ("10", "10 sec"),
-    ])
-}
-
 pub(super) fn interval_options(
     options: &[(&'static str, &'static str)],
 ) -> Vec<(String, SharedString)> {
@@ -125,22 +115,6 @@ pub(super) fn file_open_default_options(language: &str) -> Vec<(String, SharedSt
         (
             "split",
             settings_text(language, "settings.file_open_default.split", "Split"),
-        ),
-    ]
-    .into_iter()
-    .map(|(value, label)| (value.to_string(), SharedString::from(label)))
-    .collect()
-}
-
-pub(super) fn update_channel_options(language: &str) -> Vec<(String, SharedString)> {
-    vec![
-        (
-            "stable",
-            settings_text(language, "settings.update.channel.stable", "Stable"),
-        ),
-        (
-            "beta",
-            settings_text(language, "settings.update.channel.beta", "Beta"),
         ),
     ]
     .into_iter()
@@ -513,63 +487,6 @@ pub(super) fn codex_effort_options(language: &str) -> Vec<(String, SharedString)
             )),
         ),
     ]
-}
-
-pub(super) fn notification_endpoint_label(channel_id: &str, language: &str) -> String {
-    let fallback = match channel_id {
-        "bark" => "Server URL",
-        "ntfy" => "Topic URL",
-        "wxpusher" => "SPT Token",
-        "telegram" => "Chat ID",
-        "webhook" => "Request URL",
-        _ => "Webhook URL",
-    };
-    settings_text(
-        language,
-        &format!("settings.notifications.channel.{channel_id}.endpoint"),
-        fallback,
-    )
-}
-
-pub(super) fn notification_token_label(channel_id: &str, language: &str) -> String {
-    let fallback = match channel_id {
-        "bark" => "Device Key",
-        "ntfy" => "Bearer Token",
-        "wxpusher" => "Token",
-        "feishu" => "Hook Token",
-        "dingtalk" => "Access Token",
-        "wecom" => "Webhook Key",
-        "telegram" => "Bot Token",
-        "discord" | "slack" => "Optional Auth Token",
-        "webhook" => "Bearer Token",
-        _ => "Token",
-    };
-    settings_text(
-        language,
-        &format!("settings.notifications.channel.{channel_id}.token"),
-        fallback,
-    )
-}
-
-pub(super) fn notification_channel_description(channel_id: &str, language: &str) -> String {
-    let fallback = match channel_id {
-        "bark" => "Send push notifications through Bark service and device key.",
-        "ntfy" => "Publish notifications to an ntfy topic.",
-        "wxpusher" => "Send notifications to a WxPusher SPT target.",
-        "feishu" => "Send notifications through a Feishu bot webhook.",
-        "dingtalk" => "Send notifications through a DingTalk bot webhook.",
-        "wecom" => "Send notifications to a WeCom group bot.",
-        "telegram" => "Send notifications with a Telegram bot token and chat id.",
-        "discord" => "Send notifications to a Discord webhook.",
-        "slack" => "Send notifications to a Slack incoming webhook.",
-        "webhook" => "Send a JSON POST request to a custom endpoint.",
-        _ => "Custom notification channel.",
-    };
-    settings_text(
-        language,
-        &format!("settings.notifications.channel.{channel_id}.description"),
-        fallback,
-    )
 }
 
 pub(super) fn remote_status_label(remote: &RemoteSummary, language: &str) -> String {

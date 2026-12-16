@@ -265,12 +265,9 @@ impl CoduxApp {
                     file_tree_children,
                     expanded_dirs: next_expanded.into_iter().collect(),
                     selection,
-                    preview: None,
                     git,
                     status: format!("moved {} file item{}", moved.len(), plural(moved.len())),
                     clear_draft: false,
-                    saved_editor_path: None,
-                    saved_editor_content: None,
                 })
             },
         );
@@ -410,12 +407,9 @@ impl CoduxApp {
                     file_tree_children,
                     expanded_dirs: next_expanded.into_iter().collect(),
                     selection: FileMutationSelection::Clear,
-                    preview: Some(("select a file to preview it".to_string(), false, false)),
                     git,
                     status: format!("moved {count} file item{} to trash", plural(count)),
                     clear_draft: false,
-                    saved_editor_path: None,
-                    saved_editor_content: None,
                 })
             },
         );

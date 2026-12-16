@@ -68,13 +68,6 @@ function packageMacos() {
   }
   writeSha256(dmgPath);
   writeStableAliasCopy(dmgPath, `${stableArtifactBaseName("macos")}.dmg`);
-
-  const updaterName = `${artifactBaseName("macos")}-updater.app.tar.gz`;
-  const updaterPath = path.join(outputDir, updaterName);
-  run("tar", ["-czf", updaterPath, "-C", outputDir, `${appName}.app`]);
-  writeSha256(updaterPath);
-  signTauriUpdaterArtifact(updaterPath);
-  writeStableAliasCopy(updaterPath, `${stableArtifactBaseName("macos")}-updater.app.tar.gz`);
   fs.rmSync(appDir, { recursive: true, force: true });
 }
 
@@ -184,7 +177,6 @@ function packageWindows() {
       run(windowsMakensisCommand(), [installerScriptPath]);
     }
     writeSha256(installerPath);
-    signTauriUpdaterArtifact(installerPath);
     writeStableAliasCopy(installerPath, `${stableArtifactBaseName("windows")}-setup.exe`);
   });
 }
@@ -372,32 +364,6 @@ function withTempDir(prefix, callback) {
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
-}
-
-function signTauriUpdaterArtifact(filePath) {
-  const privateKey = process.env.TAURI_PRIVATE_KEY?.trim() || process.env.TAURI_SIGNING_PRIVATE_KEY?.trim();
-  if (!privateKey) {
-    if (isReleaseBuild()) {
-      throw new Error(`Tauri updater signature key is required for ${path.basename(filePath)}`);
-    }
-    console.warn(`skipping Tauri updater signature for ${path.basename(filePath)}: signing key is not configured`);
-    return;
-  }
-  const password =
-    process.env.TAURI_PRIVATE_KEY_PASSWORD ?? process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? "";
-  const env = {
-    ...process.env,
-    TAURI_PRIVATE_KEY: privateKey,
-    TAURI_PRIVATE_KEY_PASSWORD: password,
-  };
-  run("npx", ["--yes", "@tauri-apps/cli@2.0.0-rc.4", "signer", "sign", filePath], {
-    env,
-    shell: process.platform === "win32",
-  });
-}
-
-function isReleaseBuild() {
-  return Boolean(process.env.GITHUB_ACTIONS || process.env.RELEASE_REQUIRE_TAURI_SIGNATURE === "true");
 }
 
 function windowsNsisScript(packageDir, installerPath) {
