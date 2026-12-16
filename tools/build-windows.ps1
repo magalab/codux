@@ -30,10 +30,8 @@ if (-not $SkipRun) {
     if (-not (Test-Path $helper)) {
         throw "Built wrapper helper was not found: $helper"
     }
-    $profiles = Join-Path $env:TEMP "codux-empty-ssh-profiles.json"
-    [System.IO.File]::WriteAllText($profiles, "null", [System.Text.UTF8Encoding]::new($false))
-    $env:CODUX_SSH_PROFILES_FILE = $profiles
-    & $helper --codux-wrapper-helper ssh-list-profiles
+    $env:TOOL_NAME = "codex"
+    & $helper --codux-wrapper-helper tool-memory-injection
     if ($LASTEXITCODE -ne 0) {
         throw "wrapper helper smoke failed with exit code $LASTEXITCODE"
     }
