@@ -92,12 +92,10 @@ impl CoduxApp {
             runtime_queue_busy: self.runtime_queue_busy,
             ai_index_count: self.ai_history_active_index_count,
             ai_error: self.state.ai_global_history.error.clone(),
-            memory_queued: self.state.memory_manager.extraction.queued,
-            memory_running: self.state.memory_manager.extraction.running,
-            memory_failed: (self.state.memory_manager.extraction.failed
-                - self.memory_status_seen_failed_count)
-                .max(0),
-            memory_error: self.state.memory_manager.extraction.last_error.clone(),
+            memory_queued: 0,
+            memory_running: 0,
+            memory_failed: 0,
+            memory_error: None,
             remote_status: self.remote_status_label(),
             remote_devices: self.state.remote.devices + self.remote_saved_host_ids.len(),
             remote_online_devices: self.state.remote.online_devices

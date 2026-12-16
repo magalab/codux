@@ -1,7 +1,6 @@
 use super::ui_helpers::{dialog_primary_button, window_close_control};
 use super::{CoduxApp, UiRegion, empty_label};
 use crate::app::{
-    AIProviderTestResult,
     app_select::{CoduxSelectConfig, CoduxSelectOption, codux_select},
     scroll_compat::ScrollableElement,
 };
@@ -9,7 +8,6 @@ use crate::heroicons::HeroIconName;
 use crate::theme::{self, color};
 use codux_runtime::{
     i18n::translate,
-    memory::MemorySummary,
     notification::NotificationSummary,
     remote::{RemotePairingInfo, RemotePendingPairing, RemoteSummary},
     settings::{SettingsSummary, locale_from_language_setting},
@@ -44,10 +42,6 @@ mod appearance;
 mod developer;
 #[path = "panes/general.rs"]
 mod general;
-#[path = "panes/git.rs"]
-mod git;
-#[path = "panes/memory.rs"]
-mod memory;
 #[path = "panes/notifications.rs"]
 mod notifications;
 #[path = "panes/remote/mod.rs"]
@@ -62,8 +56,6 @@ use self::{
     appearance::settings_appearance_pane,
     developer::settings_developer_pane,
     general::settings_general_pane,
-    git::settings_git_pane,
-    memory::settings_memory_pane,
     notifications::settings_notifications_pane,
     remote::{
         SettingsRemotePaneInput, remote_connect_overlay, remote_pairing_overlay,
@@ -79,8 +71,6 @@ pub(super) enum SettingsPane {
     General,
     Appearance,
     AI,
-    Git,
-    Memory,
     Notifications,
     Remote,
     Shortcuts,
@@ -94,8 +84,6 @@ impl SettingsPane {
             Self::General => "settings.tab.general",
             Self::Appearance => "settings.tab.appearance",
             Self::AI => "settings.tab.ai",
-            Self::Git => "settings.tab.git",
-            Self::Memory => "settings.tab.memory",
             Self::Notifications => "settings.tab.notifications",
             Self::Remote => "settings.tab.remote",
             Self::Shortcuts => "settings.tab.shortcuts",
@@ -106,8 +94,6 @@ impl SettingsPane {
             Self::General => settings_text(language, key, "General"),
             Self::Appearance => settings_text(language, key, "Appearance"),
             Self::AI => settings_text(language, key, "AI"),
-            Self::Git => settings_text(language, key, "Git"),
-            Self::Memory => settings_text(language, key, "Memory"),
             Self::Notifications => settings_text(language, key, "Notifications"),
             Self::Remote => settings_text(language, key, "Remote"),
             Self::Shortcuts => settings_text(language, key, "Shortcuts"),
@@ -121,8 +107,6 @@ impl SettingsPane {
             Self::General => HeroIconName::Cog6Tooth,
             Self::Appearance => HeroIconName::Swatch,
             Self::AI => HeroIconName::CpuChip,
-            Self::Git => HeroIconName::ArrowPathRoundedSquare,
-            Self::Memory => HeroIconName::BookOpen,
             Self::Notifications => HeroIconName::Bell,
             Self::Remote => HeroIconName::GlobeAlt,
             Self::Shortcuts => HeroIconName::CommandLine,
@@ -136,12 +120,10 @@ impl SettingsPane {
     }
 }
 
-const SETTINGS_PANES: [SettingsPane; 10] = [
+const SETTINGS_PANES: [SettingsPane; 8] = [
     SettingsPane::General,
     SettingsPane::Appearance,
     SettingsPane::AI,
-    SettingsPane::Git,
-    SettingsPane::Memory,
     SettingsPane::Notifications,
     SettingsPane::Remote,
     SettingsPane::Shortcuts,
@@ -393,16 +375,9 @@ fn settings_pane_body(
         SettingsPane::AI => settings_ai_pane(
             &app.state.settings,
             &app.state.tool_permissions,
-            app.selected_ai_provider_id.as_deref(),
-            app.ai_provider_testing_id.as_deref(),
-            app.ai_provider_test_result.as_ref(),
             window,
             cx,
         ),
-        SettingsPane::Git => settings_git_pane(&app.state.settings, window, cx),
-        SettingsPane::Memory => {
-            settings_memory_pane(&app.state.settings, &app.state.memory, window, cx)
-        }
         SettingsPane::Notifications => settings_notifications_pane(
             &app.state.notifications,
             app.selected_notification_channel_id.as_deref(),

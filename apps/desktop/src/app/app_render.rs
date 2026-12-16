@@ -128,35 +128,6 @@ impl Render for CoduxApp {
                 .into_any_element();
         }
 
-        if self.window_mode == AppWindowMode::MemoryManager {
-            let root = div()
-                .size_full()
-                .text_color(cx.theme().foreground)
-                .bg(cx.theme().background)
-                .on_key_down(cx.listener(Self::on_key_down))
-                .child(memory_manager_window_workspace(
-                    MemoryManagerWindowInput {
-                        manager: &self.state.memory_manager,
-                        active_tab: self.memory_manager_tab,
-                        selected_scope: &self.memory_manager_scope,
-                        selected_project_id: self.memory_manager_project_id.as_deref(),
-                        selected_memory_entry_id: self.selected_memory_entry_id.as_deref(),
-                        selected_memory_summary_id: self.selected_memory_summary_id.as_deref(),
-                        memory_processing: self.memory_processing
-                            || self.state.memory_manager.extraction.running > 0,
-                        memory_refreshing: self.memory_manager_refreshing,
-                        project_profile_refreshing: self.memory_project_profile_refreshing,
-                        language: &self.state.settings.language,
-                    },
-                    window,
-                    cx,
-                ))
-                .child(self.codux_tooltip_layer(cx));
-            return self
-                .register_child_window_actions(root, cx)
-                .into_any_element();
-        }
-
         if self.window_mode == AppWindowMode::Settings {
             let root = div()
                 .size_full()

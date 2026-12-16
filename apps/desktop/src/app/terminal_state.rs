@@ -9,7 +9,6 @@ use crate::theme;
 use anyhow::Result;
 use codux_runtime::{
     i18n::translate,
-    memory::launch_artifact_paths,
     runtime_bridge::RuntimeInventory,
     runtime_state::{RuntimeService, RuntimeState},
     settings::{SettingsSummary, locale_from_language_setting},
@@ -1126,7 +1125,6 @@ pub(in crate::app) fn terminal_launch_context(
     let default_session_key = format!("gpui:{}:{}", workspace_id, default_terminal_id);
     let default_session_instance_id =
         Uuid::new_v5(&Uuid::NAMESPACE_URL, default_session_key.as_bytes()).to_string();
-    let launch_artifacts = launch_artifact_paths(&workspace_id);
     Some(TerminalLaunchContext {
         root_project_id: project.id.clone(),
         root_project_path: PathBuf::from(&project.path),
@@ -1145,9 +1143,9 @@ pub(in crate::app) fn terminal_launch_context(
             .error
             .is_none()
             .then(|| PathBuf::from(&tool_permissions.path)),
-        memory_workspace_root: Some(launch_artifacts.workspace_root),
-        memory_prompt_file: Some(launch_artifacts.prompt_file),
-        memory_index_file: Some(launch_artifacts.index_file),
+        memory_workspace_root: None,
+        memory_prompt_file: None,
+        memory_index_file: None,
         runtime_target: project.runtime_target.clone(),
         environment_variables: project
             .environment_variables
@@ -1304,28 +1302,9 @@ fn project_terminal_id(owner_id: &str, terminal_id: &str) -> String {
 }
 
 pub(in crate::app) fn prepare_memory_launch_artifacts(
-    service: &RuntimeService,
-    state: &RuntimeState,
-) {
-    let Some(project) = &state.selected_project else {
-        return;
-    };
-    let worktree = super::ai_runtime_status::selected_worktree_info(state);
-    let workspace_id = worktree
-        .as_ref()
-        .map(|worktree| worktree.id.as_str())
-        .unwrap_or(&project.id);
-    let workspace_path = worktree
-        .as_ref()
-        .map(|worktree| worktree.path.as_str())
-        .unwrap_or(&project.path);
-    let _ = service.prepare_workspace_memory_launch_artifacts(
-        &project.id,
-        workspace_id,
-        &project.name,
-        workspace_path,
-    );
-}
+    _service: &RuntimeService,
+    _state: &RuntimeState,
+) {}
 
 pub(in crate::app) fn terminal_pane_summary(slot: &TerminalPaneSlot) -> TerminalPaneSummary {
     TerminalPaneSummary {

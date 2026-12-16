@@ -245,10 +245,6 @@ impl RuntimeService {
         })
     }
 
-    pub fn test_ai_provider(&self, provider_id: &str) -> Result<LLMProviderTestResult, String> {
-        SettingsService::new(self.support_dir.clone()).test_ai_provider(provider_id)
-    }
-
     pub fn set_ai_global_prompt(&self, prompt: &str) -> Result<SettingsSummary, String> {
         self.update_settings_with_side_effects(|settings| settings.set_ai_global_prompt(prompt))
     }

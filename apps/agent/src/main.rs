@@ -13,7 +13,6 @@ mod cmd_update;
 mod config_store;
 mod device_store;
 mod host;
-mod memory;
 mod paths;
 mod projects;
 mod runstate;

@@ -96,16 +96,6 @@ pub(super) fn git_panel_header(
             div()
                 .flex()
                 .items_center()
-                .when(git.is_repository, |this| {
-                    this.child(assistant_header_icon_button(
-                        "git-sidebar-ai",
-                        HeroIconName::Sparkles,
-                        cx,
-                        |app, _event, window, cx| {
-                            app.generate_git_commit_message_with_ai(window, cx)
-                        },
-                    ))
-                })
                 .when_some(running_operation, |this, operation| {
                     if operation.cancellable {
                         this.child(assistant_header_icon_button(

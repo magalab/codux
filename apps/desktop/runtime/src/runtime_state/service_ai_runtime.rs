@@ -55,14 +55,6 @@ impl RuntimeService {
                     self.remote_host.broadcast_terminal_status(payload);
                 }
         }
-        let memory = events
-            .iter()
-            .filter_map(|event| match event {
-                AIRuntimeSupervisorEvent::Completion { completion } => completion.session.as_ref(),
-                _ => None,
-            })
-            .filter_map(|session| self.enqueue_completed_session_memory(session).ok())
-            .collect::<Vec<_>>();
-        AIRuntimeDrainResult { events, memory }
+        AIRuntimeDrainResult { events }
     }
 }

@@ -69,15 +69,6 @@ impl AgentWorktreeHost for DesktopAgentWorktreeHost {
         let runtime = self.runtime()?;
         let layout_key = terminal_layout_storage_key(&scope.root_project_id, &worktree.id);
         let session_key = format!("gpui:{}:{}", worktree.id, plan.terminal_id);
-        let launch_artifacts =
-            crate::runtime_state::RuntimeService::prepare_memory_launch_artifacts_at(
-                &runtime.support_dir,
-                &scope.root_project_id,
-                &worktree.id,
-                &scope.project_name,
-                &worktree.path,
-            )
-            .ok_or_else(|| "Unable to prepare the agent launch context.".to_string())?;
         let config = TerminalPtyConfig {
             cwd: Some(worktree.path.clone()),
             command: Some(plan.command.clone()),
@@ -97,9 +88,6 @@ impl AgentWorktreeHost for DesktopAgentWorktreeHost {
             session_instance_id: Some(
                 uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_URL, session_key.as_bytes()).to_string(),
             ),
-            memory_workspace_root: Some(launch_artifacts.workspace_root),
-            memory_prompt_file: Some(launch_artifacts.prompt_file),
-            memory_index_file: Some(launch_artifacts.index_file),
             ..Default::default()
         };
         let event_runtime = Arc::clone(&runtime);

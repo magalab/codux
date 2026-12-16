@@ -163,29 +163,8 @@ impl CoduxApp {
     pub(in crate::app) fn open_memory_manager_window(
         &mut self,
         _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.memory_status_seen_failed_count = self.state.memory_manager.extraction.failed.max(0);
-        self.open_auxiliary_window(
-            AuxiliaryWindowSpec {
-                slot: AuxiliaryWindowSlot::MemoryManager,
-                title: SharedString::from("Memory Manager"),
-                size: size(px(900.0), px(720.0)),
-                min_size: size(px(720.0), px(560.0)),
-                already_open_message: "memory manager window already opened",
-                opened_message: "memory manager window opened",
-                failed_prefix: "failed to open memory manager window",
-            },
-            cx,
-            |state, runtime, runtime_service, _window, _cx| {
-                CoduxApp::new_memory_manager_window(state, runtime, runtime_service)
-            },
-            |view, _window, cx| {
-                view.update(cx, |app, cx| app.reload_memory_manager_snapshot_async(cx));
-            },
-        );
-        self.invalidate_status_bar(cx);
-    }
+        _cx: &mut Context<Self>,
+    ) {}
 
     pub(in crate::app) fn open_codux_website(&mut self, cx: &mut Context<Self>) {
         match self.runtime_service.open_url(CODUX_WEBSITE_URL) {

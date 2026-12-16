@@ -137,26 +137,6 @@ fn load_ai_session_detail(
         })
 }
 
-fn load_memory(support_dir: &Path, project_id: Option<&str>) -> MemorySummary {
-    MemoryService::new(support_dir.to_path_buf()).summary(project_id)
-}
-
-fn load_memory_manager(
-    support_dir: &Path,
-    projects: &[ProjectInfo],
-    scope: &str,
-    project_id: Option<&str>,
-    tab: &str,
-) -> MemoryManagerSnapshot {
-    MemoryService::new(support_dir.to_path_buf()).manager_snapshot(
-        &crate::memory::memory_project_infos(projects),
-        scope,
-        project_id,
-        tab,
-        500,
-    )
-}
-
 fn load_notifications(support_dir: &Path) -> NotificationSummary {
     NotificationService::new(support_dir.to_path_buf()).summary()
 }

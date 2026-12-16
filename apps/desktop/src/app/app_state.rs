@@ -208,10 +208,8 @@ pub struct CoduxApp {
     pub(in crate::app) git_history_scroll_handle: VirtualListScrollHandle,
 
     pub(in crate::app) settings_seen_revision: u64,
-    pub(in crate::app) memory_seen_revision: u64,
     pub(in crate::app) child_window_update_seen_revision: u64,
     pub(in crate::app) child_window_settings_seen_revision: u64,
-    pub(in crate::app) child_window_memory_seen_revision: u64,
     pub(in crate::app) child_window_project_seen_revision: u64,
     pub(in crate::app) child_window_worktree_seen_revision: u64,
     pub(in crate::app) child_window_git_seen_revision: u64,
@@ -219,10 +217,6 @@ pub struct CoduxApp {
     pub(in crate::app) selected_ai_session_id: Option<String>,
     pub(in crate::app) ai_session_delete_confirm_id: Option<String>,
     pub(in crate::app) selected_ai_provider_id: Option<String>,
-    pub(in crate::app) ai_provider_testing_id: Option<String>,
-    pub(in crate::app) ai_provider_test_result: Option<AIProviderTestResult>,
-    pub(in crate::app) selected_memory_entry_id: Option<String>,
-    pub(in crate::app) selected_memory_summary_id: Option<String>,
     pub(in crate::app) selected_notification_channel_id: Option<String>,
     pub(in crate::app) notification_testing_channel_id: Option<String>,
     pub(in crate::app) runtime_refresh_in_flight: bool,
@@ -250,19 +244,12 @@ pub struct CoduxApp {
     pub(in crate::app) terminal_font_families: Vec<String>,
     pub(in crate::app) terminal_font_families_loaded: bool,
     pub(in crate::app) terminal_font_families_loading: bool,
-    pub(in crate::app) memory_progress_visible_until: f64,
-    pub(in crate::app) memory_progress_generation: u64,
     pub(in crate::app) memory_manager_refreshing: bool,
     pub(in crate::app) memory_manager_refresh_generation: u64,
-    pub(in crate::app) memory_project_profile_refreshing: bool,
     pub(in crate::app) today_level_day_start: f64,
     pub(in crate::app) active_settings_pane: SettingsPane,
-    pub(in crate::app) memory_manager_tab: MemoryManagerTab,
     pub(in crate::app) memory_manager_scope: String,
     pub(in crate::app) memory_manager_project_id: Option<String>,
-    pub(in crate::app) memory_processing: bool,
-    pub(in crate::app) memory_extraction_status_refreshing: bool,
-    pub(in crate::app) memory_status_seen_failed_count: i64,
     pub(in crate::app) selected_runtime_terminal_id: Option<String>,
     pub(in crate::app) selected_remote_device_id: Option<String>,
     pub(in crate::app) remote_reconnecting: bool,
@@ -456,18 +443,9 @@ pub(in crate::app) struct RuntimeScheduledRefresh {
     pub(in crate::app) remote: RemoteSummary,
 }
 
-#[derive(Clone, Debug)]
-pub(in crate::app) struct AIProviderTestResult {
-    pub(in crate::app) provider_id: String,
-    pub(in crate::app) message: String,
-    pub(in crate::app) ok: bool,
-}
-
 pub(in crate::app) struct ProjectSwitchLoad {
     pub(in crate::app) project_id: String,
     pub(in crate::app) generation: u64,
-    pub(in crate::app) memory: MemorySummary,
-    pub(in crate::app) memory_manager: MemoryManagerSnapshot,
 }
 
 pub(in crate::app) struct ProjectSwitchTaskLoad {

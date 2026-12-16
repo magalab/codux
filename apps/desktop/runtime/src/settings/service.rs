@@ -56,16 +56,4 @@ impl SettingsService {
             .map(sanitize_ai_settings)
             .unwrap_or_default()
     }
-
-    fn ai_provider(&self, provider_id: &str) -> Result<AIProviderSettings, String> {
-        let provider_id = provider_id.trim();
-        if provider_id.is_empty() {
-            return Err("AI provider id is empty.".to_string());
-        }
-        self.ai_settings()
-            .providers
-            .into_iter()
-            .find(|provider| provider.id == provider_id)
-            .ok_or_else(|| "AI provider not found.".to_string())
-    }
 }

@@ -129,9 +129,4 @@ impl SettingsService {
         self.save_raw_settings(&raw)?;
         Ok(summary_from_raw(&raw))
     }
-
-    pub fn test_ai_provider(&self, provider_id: &str) -> Result<LLMProviderTestResult, String> {
-        let provider = self.ai_provider(provider_id)?;
-        block_on_llm(llm::test_provider(provider))
-    }
 }

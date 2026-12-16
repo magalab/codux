@@ -1,6 +1,6 @@
 use super::ai_runtime_status::AgentLifecycleState;
 use super::*;
-use crate::app::app_events::{ChildWindowUpdateEvent, current_memory_update_event};
+use crate::app::app_events::ChildWindowUpdateEvent;
 
 enum RemoteRelayChange {
     Preset(String),
@@ -58,18 +58,6 @@ impl CoduxApp {
             if self.apply_settings_update_event(cx) {
                 applied += 1;
             }
-        }
-        if event.memory_revision > self.child_window_memory_seen_revision {
-            self.child_window_memory_seen_revision = event.memory_revision;
-            self.state.memory = self.runtime_service.reload_memory(
-                self.state
-                    .selected_project
-                    .as_ref()
-                    .map(|project| project.id.as_str()),
-            );
-            self.reload_memory_manager_snapshot();
-            self.invalidate_status_bar(cx);
-            applied += 1;
         }
         if event.project_revision > self.child_window_project_seen_revision {
             self.child_window_project_seen_revision = event.project_revision;
@@ -935,26 +923,6 @@ impl CoduxApp {
         }
         self.maybe_refresh_git_for_agent_activity(terminal_status_changed, cx);
         let remote_ai_stats_changed = self.apply_pushed_remote_ai_stats();
-        let memory_event = current_memory_update_event();
-        let memory_update_event = memory_event.revision > self.memory_seen_revision;
-        if memory_update_event {
-            self.memory_seen_revision = memory_event.revision;
-        }
-        if !drained.memory.is_empty() || memory_update_event {
-            self.state.memory = self.runtime_service.reload_memory(
-                self.state
-                    .selected_project
-                    .as_ref()
-                    .map(|project| project.id.as_str()),
-            );
-            self.reload_memory_manager_snapshot();
-            self.invalidate_status_bar(cx);
-            if self.state.memory_manager.extraction.queued > 0
-                || self.state.memory_manager.extraction.running > 0
-            {
-                self.process_queued_memory_extraction_async(cx);
-            }
-        }
         let changed = applied_project_events > 0
             || applied_file_events > 0
             || applied_ai_history_events > 0
@@ -964,8 +932,6 @@ impl CoduxApp {
             || ai_activity_changed
             || terminal_status_changed
             || remote_ai_stats_changed
-            || !drained.memory.is_empty()
-            || memory_update_event
             || has_scheduled_refresh;
         if changed {
             if terminal_status_changed {
@@ -975,7 +941,7 @@ impl CoduxApp {
             self.runtime_trace(
                 "runtime-activity",
                 &format!(
-                    "tick scheduled={} settings={} child_windows={} project={} files={} ai_history={} ai_events={} memory={} remote={} remote_layout={} scheduled_refresh={} ai_state_error={}",
+                    "tick scheduled={} settings={} child_windows={} project={} files={} ai_history={} ai_events={} remote={} remote_layout={} scheduled_refresh={} ai_state_error={}",
                     include_scheduled_tick,
                     applied_settings_events,
                     child_window_events,
@@ -983,7 +949,6 @@ impl CoduxApp {
                     applied_file_events,
                     applied_ai_history_events,
                     drained.events.len(),
-                    drained.memory.len(),
                     remote_summary_events,
                     remote_terminal_layout_events,
                     has_scheduled_refresh,
@@ -997,7 +962,7 @@ impl CoduxApp {
             ai_history_events: applied_ai_history_events,
 
             ai_activity_changed,
-            memory_events: drained.memory.len(),
+            memory_events: 0,
             changed,
             ai_state_error: None,
         }
@@ -1107,16 +1072,7 @@ impl CoduxApp {
             self.ensure_agent_pulse(cx);
         }
         self.maybe_refresh_git_for_agent_activity(terminal_status_changed, cx);
-        let memory_event = current_memory_update_event();
-        let memory_update_event = memory_event.revision > self.memory_seen_revision;
-        if memory_update_event {
-            self.memory_seen_revision = memory_event.revision;
-        }
-        if drained.events.is_empty()
-            && drained.memory.is_empty()
-            && !memory_update_event
-            && !terminal_status_changed
-        {
+        if drained.events.is_empty() && !terminal_status_changed {
             return RuntimeActivityTickResult::default();
         }
 
@@ -1135,28 +1091,12 @@ impl CoduxApp {
             self.runtime_service.push_remote_ai_stats_to_watchers();
         }
 
-        if !drained.memory.is_empty() || memory_update_event {
-            self.state.memory = self.runtime_service.reload_memory(
-                self.state
-                    .selected_project
-                    .as_ref()
-                    .map(|project| project.id.as_str()),
-            );
-            self.reload_memory_manager_snapshot();
-            self.invalidate_status_bar(cx);
-            if self.state.memory_manager.extraction.queued > 0
-                || self.state.memory_manager.extraction.running > 0
-            {
-                self.process_queued_memory_extraction_async(cx);
-            }
-        }
-
         if terminal_status_changed {
             self.sync_project_lifecycle_state(cx);
             self.invalidate_task_column(cx);
         }
-        let memory_events = drained.memory.len() + usize::from(memory_update_event);
-        let changed = ai_activity_changed || memory_events > 0 || terminal_status_changed;
+        let memory_events = 0;
+        let changed = ai_activity_changed || terminal_status_changed;
         if changed {
             self.runtime_trace(
                 "runtime-activity",

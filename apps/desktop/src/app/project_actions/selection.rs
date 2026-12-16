@@ -171,8 +171,6 @@ impl CoduxApp {
         };
         self.state.refresh_ai_history_stats();
         self.state.ai_session_detail = None;
-        self.state.memory = MemorySummary::default();
-        self.state.memory_manager = MemoryManagerSnapshot::default();
         self.state.worktrees = self
             .runtime_service
             .cached_worktrees_from_state(Some(&project.id), Some(&project.path));

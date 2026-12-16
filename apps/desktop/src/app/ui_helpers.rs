@@ -434,34 +434,6 @@ pub(in crate::app) fn assistant_header_icon_button(
         .on_click(cx.listener(on_click))
 }
 
-pub(in crate::app) fn centered_empty_state(
-    icon: HeroIconName,
-    message: impl Into<String>,
-    cx: &mut Context<CoduxApp>,
-) -> impl IntoElement {
-    div()
-        .size_full()
-        .flex_1()
-        .min_h_0()
-        .flex()
-        .flex_col()
-        .items_center()
-        .justify_center()
-        .gap_2()
-        .text_color(cx.theme().muted_foreground)
-        .child(
-            Icon::new(icon)
-                .size_5()
-                .text_color(cx.theme().muted_foreground),
-        )
-        .child(
-            div()
-                .text_size(rems(0.875))
-                .line_height(rems(1.125))
-                .child(message.into()),
-        )
-}
-
 #[cfg(test)]
 pub(in crate::app) fn restored_terminal_preview_lines(output_tail: &str) -> Vec<String> {
     output_tail

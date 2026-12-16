@@ -40,7 +40,6 @@ pub(in crate::app) enum AppWindowMode {
     GitDiff,
     FileEditor,
     FilePreview,
-    MemoryManager,
 
     Settings,
     ProjectEditor,
@@ -117,27 +116,6 @@ pub(in crate::app) enum FileNameDraftKind {
     CreateFile,
     CreateDirectory,
     Rename,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::app) enum MemoryManagerTab {
-    Active,
-    Failed,
-    History,
-    Queue,
-    Summary,
-}
-
-impl MemoryManagerTab {
-    pub(in crate::app) fn as_str(self) -> &'static str {
-        match self {
-            Self::Active => "active",
-            Self::Failed => "failed",
-            Self::History => "history",
-            Self::Queue => "queue",
-            Self::Summary => "summary",
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

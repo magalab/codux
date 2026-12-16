@@ -24,17 +24,6 @@ impl RuntimeState {
         let ai_session_detail = ai_history.sessions.first().and_then(|session| {
             selected_path.map(|path| load_ai_session_detail(&support_dir, path, &session.id))
         });
-        let memory = load_memory(
-            &support_dir,
-            selected_project.as_ref().map(|project| project.id.as_str()),
-        );
-        let memory_manager = load_memory_manager(
-            &support_dir,
-            &projects,
-            "project",
-            selected_project.as_ref().map(|project| project.id.as_str()),
-            "active",
-        );
         let notifications = load_notifications(&support_dir);
         let worktrees = load_worktrees_from_state(
             &support_dir,
@@ -77,8 +66,6 @@ impl RuntimeState {
             ai_history_stats,
             ai_history_stats_fingerprint: 0,
             ai_session_detail,
-            memory,
-            memory_manager,
             notifications,
             worktrees,
             terminal_layout,
@@ -114,14 +101,6 @@ impl RuntimeState {
             self.ai_history.sessions.first().map(|session| {
                 load_ai_session_detail(&self.support_dir, &project.path, &session.id)
             });
-        self.memory = load_memory(&self.support_dir, Some(&project.id));
-        self.memory_manager = load_memory_manager(
-            &self.support_dir,
-            &self.projects,
-            "project",
-            Some(&project.id),
-            "active",
-        );
         self.notifications = load_notifications(&self.support_dir);
         self.worktrees = load_worktrees_from_state(
             &self.support_dir,

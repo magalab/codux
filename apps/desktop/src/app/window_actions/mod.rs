@@ -16,7 +16,6 @@ pub(in crate::app) enum AuxiliaryWindowSlot {
     UpdateDialog,
     GitClone,
     GitCredentials,
-    MemoryManager,
     ProjectEditor,
     WorktreeCreator,
     FilePicker,

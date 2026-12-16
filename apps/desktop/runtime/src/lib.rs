@@ -25,8 +25,6 @@ pub mod file_editor_layout;
 pub mod files;
 pub use codux_git as git;
 pub mod i18n;
-pub mod llm;
-pub mod memory;
 pub mod notification;
 pub mod persistent_cache;
 pub mod project_activity;

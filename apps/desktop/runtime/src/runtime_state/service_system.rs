@@ -373,10 +373,6 @@ impl RuntimeService {
         self.remote_host.reject_pairing(pairing_id)
     }
 
-    fn ai_usage_database_path(&self) -> PathBuf {
-        self.support_dir.join("ai-usage.sqlite3")
-    }
-
     pub fn sync_tool_permissions(&self) -> ToolPermissionsSummary {
         ToolPermissionsService::new(self.support_dir.clone()).sync()
     }

@@ -5,7 +5,6 @@ mod files;
 mod git;
 
 use ai::ai_stats_sidebar;
-pub(in crate::app) use ai::{MemoryManagerWindowInput, memory_manager_window_workspace};
 pub(in crate::app) use files::{
     ClipboardFilePayload, FileSidebarKeyAction, FileTreeRowsInput, clipboard_file_payload,
     file_tree_rows,

@@ -17,11 +17,6 @@ use codux_runtime::{
         GitReviewContentSummary, GitReviewSummary, GitSummary,
     },
     i18n::translate,
-    memory::{
-        MemoryEntrySummary, MemoryExtractionStatusSnapshot, MemoryManagerSnapshot,
-        MemoryProjectMigrationRequest, MemoryProjectProfileRefreshResult, MemorySummary,
-        MemorySummaryUpdateRequest,
-    },
     notification::{NotificationChannelConfig, NotificationDispatchRequest},
     project_activity::ProjectActivityEvent,
     project_open::ProjectOpenApplicationSummary,
@@ -167,8 +162,7 @@ use self::{
         project_badge_text_from_name, reordered_ids,
     },
     app_state::{
-        AIProviderTestResult, GIT_CREDENTIALS_COMPACT_HEIGHT,
-        GIT_CREDENTIALS_WINDOW_WIDTH, GitOperationCompletion, PendingTerminalClose,
+        GIT_CREDENTIALS_COMPACT_HEIGHT, GIT_CREDENTIALS_WINDOW_WIDTH, GitOperationCompletion, PendingTerminalClose,
         ProjectEnvironmentVariableDraft, ProjectSwitchLoad, ProjectSwitchPrimaryLoad,
         ProjectSwitchTaskLoad, ProjectSwitchTerminalLoad, RuntimeActivityTickResult,
         RuntimeScheduledRefresh, TerminalCloseTarget, UpdateDialogPhase,
@@ -185,10 +179,9 @@ use self::{
     shortcuts::{shortcut_display_from_keystroke, shortcut_matches},
     sidebars::{
         AssistantPanel, ClipboardFilePayload, FileSidebarView, GitSidebarLabels,
-        MemoryManagerWindowInput, clipboard_file_payload, current_directory_suffix,
-        file_directory_option, git_clone_window_workspace, git_credentials_window_workspace,
-        git_diff_window_workspace, git_review_file_list, git_review_workspace,
-        memory_manager_window_workspace, parent_relative_directory,
+        clipboard_file_payload, current_directory_suffix, file_directory_option,
+        git_clone_window_workspace, git_credentials_window_workspace, git_diff_window_workspace,
+        git_review_file_list, git_review_workspace, parent_relative_directory,
     },
     status_bar::StatusBarView,
     task_column::{

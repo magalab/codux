@@ -8,7 +8,7 @@ use super::protocol::{
     REMOTE_FILE_RENAME, REMOTE_FILE_RENAMED, REMOTE_FILE_WRITE, REMOTE_FILE_WRITE_BLOB,
     REMOTE_FILE_WRITE_BYTES, REMOTE_FILE_WRITTEN, REMOTE_GIT_INVOKE, REMOTE_GIT_READ,
     REMOTE_GIT_STATUS, REMOTE_HOST_INFO, REMOTE_HOST_METRICS, REMOTE_HOST_OFFLINE,
-    REMOTE_MEMORY_EXTRACT, REMOTE_MEMORY_READ, REMOTE_MEMORY_RESULT, REMOTE_PAIRING_CONFIRMED,
+    REMOTE_MEMORY_EXTRACT, REMOTE_MEMORY_READ, REMOTE_PAIRING_CONFIRMED,
     REMOTE_PAIRING_REJECTED, REMOTE_PROJECT_ADD, REMOTE_PROJECT_EDIT, REMOTE_PROJECT_LIST,
     REMOTE_PROJECT_REMOVE, REMOTE_PROJECT_SELECT, REMOTE_PROJECT_SELECTED, REMOTE_PROJECT_UPDATED,
     REMOTE_RESOURCE_AI_STATS, REMOTE_RESOURCE_GIT_STATUS, REMOTE_RESOURCE_PROJECTS,
@@ -179,7 +179,6 @@ mod ai_stats;
 mod authorization;
 mod files;
 mod git;
-mod memory;
 mod pairing;
 mod projects;
 mod send;
@@ -607,8 +606,9 @@ impl RemoteHostRuntime {
             REMOTE_AI_STATS => self.handle_ai_stats(&envelope),
             REMOTE_AI_STATE => self.handle_ai_state(&envelope),
             REMOTE_AI_SESSION => self.handle_ai_session(&envelope),
-            REMOTE_MEMORY_READ => self.handle_memory_read(&envelope),
-            REMOTE_MEMORY_EXTRACT => self.handle_memory_extract(&envelope),
+            REMOTE_MEMORY_READ | REMOTE_MEMORY_EXTRACT => {
+                self.send_error(&envelope, "Memory feature is not enabled.");
+            }
             REMOTE_TRANSPORT_PING => {
                 self.send_plain(
                     REMOTE_TRANSPORT_PONG,

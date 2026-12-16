@@ -16,7 +16,6 @@ impl CoduxApp {
         else {
             return;
         };
-        let projects = self.state.projects.clone();
         let runtime_service = self.runtime_service.clone();
         let terminal_layout_service = runtime_service.clone();
         let terminal_project = project.clone();
@@ -33,7 +32,6 @@ impl CoduxApp {
                 .map(|worktree| worktree.id.clone())
                 .unwrap_or_else(|| project.id.clone()),
         };
-        let stats_runtime_service = runtime_service.clone();
         let stats_project = project.clone();
         self.runtime_trace(
             "project-switch",
@@ -236,13 +234,6 @@ impl CoduxApp {
                             stats_queued_at.elapsed().as_millis()
                         ),
                     );
-                    let memory = stats_runtime_service.reload_memory(Some(&stats_project.id));
-                    let memory_manager = stats_runtime_service.reload_memory_manager(
-                        &projects,
-                        "project",
-                        Some(&stats_project.id),
-                        "active",
-                    );
                     codux_runtime::runtime_trace::runtime_trace(
                         "project-switch",
                         &format!(
@@ -255,8 +246,6 @@ impl CoduxApp {
                     ProjectSwitchLoad {
                         project_id: stats_project.id,
                         generation,
-                        memory,
-                        memory_manager,
                     }
                 },
             )
@@ -425,8 +414,6 @@ impl CoduxApp {
         {
             return;
         }
-        self.state.memory = load.memory;
-        self.state.memory_manager = load.memory_manager;
         self.runtime_trace(
             "project-switch",
             &format!(

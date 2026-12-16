@@ -16,8 +16,6 @@ pub struct RuntimeState {
     /// the indexed history (and the local day / cache mode) are unchanged.
     pub ai_history_stats_fingerprint: u64,
     pub ai_session_detail: Option<AISessionDetail>,
-    pub memory: MemorySummary,
-    pub memory_manager: MemoryManagerSnapshot,
     pub notifications: NotificationSummary,
     pub worktrees: WorktreeSummary,
     pub terminal_layout: TerminalLayoutSummary,
@@ -119,7 +117,6 @@ impl RuntimeService {
 #[derive(Clone, Debug)]
 pub struct AIRuntimeDrainResult {
     pub events: Vec<AIRuntimeSupervisorEvent>,
-    pub memory: Vec<MemoryEnqueueResult>,
 }
 
 #[derive(Clone, Debug, Default)]

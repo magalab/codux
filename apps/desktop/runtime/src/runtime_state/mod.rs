@@ -6,8 +6,8 @@ use crate::{
     },
     ai_history_indexer::{AIHistoryEvent, AIHistoryIndexer, AIHistoryProjectState},
     ai_history_normalized::{
-        AIGlobalHistorySnapshot, AIHistoryProjectRequest, index_global_history_fresh_at,
-        indexed_sessions_since_at, load_indexed_global_history_at, normalized_history_path,
+        AIGlobalHistorySnapshot, AIHistoryProjectRequest, load_indexed_global_history_at,
+        normalized_history_path,
     },
     ai_runtime::{
         AIRuntimeBridge, AIRuntimeBridgeSnapshot, AIRuntimeContextSnapshot, AIRuntimeProbeRequest,
@@ -29,14 +29,6 @@ use crate::{
     },
     git,
     i18n::{self, I18nBundle},
-    llm::{self, LLMCompletionRequest, LLMCompletionResponse, LLMProviderTestResult},
-    memory::{
-        MemoryEnqueueResult, MemoryExtractionEnqueueResult, MemoryExtractionStatusSnapshot,
-        MemoryManagementRequest, MemoryManagementSnapshot, MemoryManagerSnapshot,
-        MemoryManagerSnapshotRequest, MemoryProjectMigrationRequest, MemoryProjectProfile,
-        MemoryProjectProfileRefreshResult, MemoryService, MemorySummary, MemorySummaryRow,
-        MemorySummaryUpdateRequest,
-    },
     notification::{
         NotificationDispatchRequest, NotificationDispatchResult, NotificationService,
         NotificationSummary,

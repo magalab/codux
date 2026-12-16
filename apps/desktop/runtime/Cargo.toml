@@ -12,8 +12,6 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 codux-ai-history = { path = "../../../crates/codux-ai-history" }
 codux-ai-sessions = { path = "../../../crates/codux-ai-sessions" }
 codux-git = { path = "../../../crates/codux-git" }
-codux-llm = { path = "../../../crates/codux-llm" }
-codux-memory = { path = "../../../crates/codux-memory" }
 codux-protocol = { path = "../../../crates/codux-protocol" }
 codux-remote-transport = { path = "../../../crates/codux-remote-transport" }
 codux-runtime-core = { path = "../../../crates/codux-runtime-core" }
@@ -34,11 +32,9 @@ uuid = { version = "1", features = ["v4", "v5"] }
 percent-encoding = "2.3"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider", "system-proxy"] }
 url = "2.5.7"
-genai = "0.6.5"
 git2 = { version = "0.21.0", features = ["cred", "https", "ssh", "vendored-openssl"] }
 image = "0.25.1"
 libc = "0.2"
-llm-json-repair = "0.1"
 minisign-verify = "0.2.5"
 notify = "8"
 notify-rust = { version = "4.17.0", default-features = false }

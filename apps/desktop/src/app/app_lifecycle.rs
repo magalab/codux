@@ -1,5 +1,5 @@
 use super::*;
-use crate::app::app_events::{current_child_window_update_event, current_memory_update_event};
+use crate::app::app_events::current_child_window_update_event;
 use crate::app::app_state::CoduxTooltipState;
 
 impl CoduxApp {
@@ -28,7 +28,6 @@ impl CoduxApp {
         );
         let runtime = RuntimeInventory::load();
         let runtime_service = RuntimeService::new(state.support_dir.clone());
-        let _ = runtime_service.recover_interrupted_memory_extraction_queue();
         let tool_permissions = state.tool_permissions.clone();
         let ready_snapshot = runtime_service.app_runtime_ready(true, window.is_window_active());
         state.remote = ready_snapshot.remote.clone();
@@ -94,26 +93,10 @@ impl CoduxApp {
             .ai_providers
             .first()
             .map(|provider| provider.id.clone());
-        let selected_memory_entry_id = state
-            .memory
-            .recent_entries
-            .first()
-            .map(|entry| entry.id.clone());
-        let selected_memory_summary_id = state
-            .memory_manager
-            .summaries
-            .first()
-            .map(|summary| summary.id.clone());
         let memory_manager_project_id = state
             .selected_project
             .as_ref()
             .map(|project| project.id.clone());
-        state.memory_manager = runtime_service.reload_memory_manager(
-            &state.projects,
-            "project",
-            memory_manager_project_id.as_deref(),
-            "summary",
-        );
         let selected_notification_channel_id = state
             .notifications
             .channels
@@ -272,11 +255,9 @@ impl CoduxApp {
             git_history_scroll_handle: VirtualListScrollHandle::new(),
 
             settings_seen_revision: current_settings_update_event().revision,
-            memory_seen_revision: current_memory_update_event().revision,
             child_window_update_seen_revision: current_child_window_update_event().revision,
             child_window_settings_seen_revision: current_child_window_update_event()
                 .settings_revision,
-            child_window_memory_seen_revision: current_child_window_update_event().memory_revision,
             child_window_project_seen_revision: current_child_window_update_event()
                 .project_revision,
             child_window_worktree_seen_revision: current_child_window_update_event()
@@ -286,10 +267,6 @@ impl CoduxApp {
             selected_ai_session_id: None,
             ai_session_delete_confirm_id: None,
             selected_ai_provider_id,
-            ai_provider_testing_id: None,
-            ai_provider_test_result: None,
-            selected_memory_entry_id,
-            selected_memory_summary_id,
             selected_notification_channel_id,
             notification_testing_channel_id: None,
             runtime_refresh_in_flight: false,
@@ -316,21 +293,14 @@ impl CoduxApp {
             terminal_font_families: Vec::new(),
             terminal_font_families_loaded: false,
             terminal_font_families_loading: false,
-            memory_progress_visible_until: 0.0,
-            memory_progress_generation: 0,
             memory_manager_refreshing: false,
             memory_manager_refresh_generation: 0,
-            memory_project_profile_refreshing: false,
             today_level_day_start: codux_runtime::ai_history_normalized::local_day_start_seconds(
                 app_now_seconds(),
             ),
             active_settings_pane: SettingsPane::General,
-            memory_manager_tab: MemoryManagerTab::Summary,
             memory_manager_scope: "project".to_string(),
             memory_manager_project_id,
-            memory_processing: false,
-            memory_extraction_status_refreshing: false,
-            memory_status_seen_failed_count: 0,
             selected_runtime_terminal_id,
             selected_remote_device_id,
             remote_reconnecting: false,

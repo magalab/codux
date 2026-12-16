@@ -13,7 +13,7 @@ use codux_protocol::{
     REMOTE_FILE_READ, REMOTE_FILE_READ_BLOB, REMOTE_FILE_RENAME, REMOTE_FILE_RENAMED,
     REMOTE_FILE_WRITE, REMOTE_FILE_WRITE_BLOB, REMOTE_FILE_WRITE_BYTES, REMOTE_FILE_WRITTEN,
     REMOTE_GIT_INVOKE, REMOTE_GIT_READ, REMOTE_GIT_STATUS, REMOTE_HOST_INFO, REMOTE_HOST_METRICS,
-    REMOTE_MEMORY_EXTRACT, REMOTE_MEMORY_READ, REMOTE_MEMORY_RESULT, REMOTE_PROJECT_ADD,
+    REMOTE_MEMORY_EXTRACT, REMOTE_MEMORY_READ, REMOTE_PROJECT_ADD,
     REMOTE_PROJECT_LIST, REMOTE_PROJECT_REMOVE, REMOTE_SSH_LIST, REMOTE_SSH_LIST_RESULT,
     REMOTE_SSH_REMOVE, REMOTE_SSH_UPSERT, REMOTE_TERMINAL_STATUS, REMOTE_TRANSPORT_PING,
     REMOTE_TRANSPORT_PONG, REMOTE_WORKTREE_CREATE, REMOTE_WORKTREE_LIST, REMOTE_WORKTREE_MERGE,
@@ -295,40 +295,22 @@ fn make_handler(
         // it is handled imperatively on its own runtime thread and sends its own
         // reply, rather than blocking the message dispatch.
         if kind == REMOTE_MEMORY_EXTRACT {
-            let slot = Arc::clone(&slot);
-            let device = device_id.map(str::to_string);
-            let request = request_id.map(str::to_string);
-            let payload = payload.clone();
-            std::thread::spawn(move || {
-                let runtime = tokio::runtime::Builder::new_current_thread()
-                    .enable_all()
-                    .build();
-                let (reply_kind, result) = match runtime {
-                    Ok(runtime) => {
-                        match runtime.block_on(crate::memory::memory_extract_payload(&payload)) {
-                            Ok(result) => (REMOTE_MEMORY_RESULT, result),
-                            Err(error) => (REMOTE_ERROR, json!({ "message": error })),
-                        }
-                    }
-                    Err(error) => (
-                        REMOTE_ERROR,
-                        json!({ "message": format!("Unable to start memory extraction: {error}") }),
-                    ),
-                };
-                let mut envelope = json!({ "type": reply_kind, "payload": result });
-                if let Some(device) = device.as_deref() {
-                    envelope["deviceId"] = json!(device);
-                }
-                if let Some(request) = request.as_deref() {
-                    envelope["requestId"] = json!(request);
-                }
-                if let Ok(bytes) = serde_json::to_vec(&envelope)
-                    && let Ok(guard) = slot.lock()
-                    && let Some(transport) = guard.as_ref()
-                {
-                    transport.send(bytes, device.as_deref());
-                }
+            let mut envelope = json!({
+                "type": REMOTE_ERROR,
+                "payload": { "message": "Memory feature is not enabled." },
             });
+            if let Some(device) = device_id {
+                envelope["deviceId"] = json!(device);
+            }
+            if let Some(request) = request_id {
+                envelope["requestId"] = json!(request);
+            }
+            if let Ok(bytes) = serde_json::to_vec(&envelope)
+                && let Ok(guard) = slot.lock()
+                && let Some(transport) = guard.as_ref()
+            {
+                transport.send(bytes, device_id);
+            }
             return;
         }
 
@@ -794,13 +776,10 @@ fn make_handler(
                     )),
                 }
             }
-            REMOTE_MEMORY_READ => {
-                // The host runs the codux-memory engine against its own store.
-                match crate::memory::memory_read_payload(&payload) {
-                    Ok(result) => Some((REMOTE_MEMORY_RESULT, result)),
-                    Err(error) => Some((REMOTE_ERROR, json!({ "message": error }))),
-                }
-            }
+            REMOTE_MEMORY_READ => Some((
+                REMOTE_ERROR,
+                json!({ "message": "Memory feature is not enabled." }),
+            )),
             REMOTE_AI_SESSION => {
                 // The host runs the codux-ai-sessions engine against its own history.
                 match crate::sessions::ai_session_payload(&indexer, &payload) {
