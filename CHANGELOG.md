@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.0.6] - 2026-12-16
+
+### Added
+
+- Added customizable external open applications (`Settings -> General -> Open With Applications` and `Add Application…` in the workspace Open menu), supporting native `.app`/executable selection, custom CLI arguments, and automatic `--working-directory` handling for Alacritty.
+
+### Changed
+
+- Simplified the built-in workspace Open menu to system `Terminal` only, deferring additional editors and terminals to user-configured applications.
+- Streamlined AI CLI integration and session/history parsing to focus on core tools (`Codex`, `Claude`, `Agy`, `OpenCode`).
+- Consolidated the macOS formal signing workflow into `release-gpui.yml` via the `macos_formal` dispatch input.
+
+### Removed
+
+- Removed the SSH/DB connection manager, `codux-ssh`/`codux-db` credential wrappers, and unused `sqlx` dependencies.
+- Removed niche AI CLI adapters (`omp`, `codewhale`, `kimi`, `kiro`, `mimo`, `reclaude`) and their wrapper helpers.
+- Removed decorative and redundant desktop modules, including daily token rank levels, GitHub star milestone popups, alternate app icons, macOS dock badge, sleep prevention, duplicate performance monitor / ServerInfo sidebar, and the Web Tunnel Browser proxy.
+- Removed dead assets and legacy code (`fusion-pixel-font`, unused Heroicons, legacy `app_commands/`, unmaintained Flutter desktop/web shells, and agent `web_test`/`smoke` helpers).
+
 ## [2.0.5] - 2026-12-16
 
 ### Removed

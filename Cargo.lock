@@ -1280,7 +1280,7 @@ dependencies = [
 
 [[package]]
 name = "codux"
-version = "2.0.5"
+version = "2.0.6"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1311,7 +1311,7 @@ dependencies = [
 
 [[package]]
 name = "codux-agent"
-version = "2.0.5"
+version = "2.0.6"
 dependencies = [
  "base64",
  "chrono",
@@ -1447,7 +1447,7 @@ dependencies = [
 
 [[package]]
 name = "codux-runtime"
-version = "2.0.5"
+version = "2.0.6"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1562,7 +1562,7 @@ dependencies = [
 
 [[package]]
 name = "codux-wrapper-helper"
-version = "2.0.5"
+version = "2.0.6"
 dependencies = [
  "codux-runtime-live",
 ]

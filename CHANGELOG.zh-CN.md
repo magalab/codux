@@ -4,6 +4,25 @@
 
 ## [Unreleased]
 
+## [2.0.6] - 2026-12-16
+
+### 新增
+
+- 支持自定义外部打开应用（可在「设置 -> 通用 -> 外部打开应用」及工作区打开菜单的「添加应用…」中配置），支持选择本地 `.app` 或可执行文件、自定义启动参数，并为 Alacritty 自动传入 `--working-directory`。
+
+### 调整
+
+- 工作区打开菜单内置项精简为仅保留系统 `Terminal`，其余编辑器和终端按需手动添加。
+- 精简 AI CLI 适配与会话/历史解析，聚焦核心工具（`Codex`、`Claude`、`Agy`、`OpenCode`）。
+- 将 macOS 正式签名发布流程合并进 `release-gpui.yml`（通过 `macos_formal` 参数触发）。
+
+### 移除
+
+- 移除 SSH / 数据库连接管理器、`codux-ssh` / `codux-db` 凭证包装脚本以及 `sqlx` 依赖。
+- 移除冷门 AI CLI 适配（`omp`、`codewhale`、`kimi`、`kiro`、`mimo`、`reclaude`）及相关 wrapper。
+- 移除装饰性与冗余桌面端模块，包括每日 Token 等级与段位图标、GitHub Star 弹窗、多套应用图标切换、macOS Dock 角标、防休眠控制、重复的性能监控与 ServerInfo 侧边栏，以及 Web Tunnel Browser 代理。
+- 清理无用静态资源与遗留代码（`fusion-pixel-font`、未使用的 Heroicons、旧版 `app_commands/`、未维护的 Flutter 桌面/Web 壳以及 Agent `web_test`/`smoke` 代码）。
+
 ## [2.0.5] - 2026-12-16
 
 ### 移除
