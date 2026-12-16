@@ -5,8 +5,8 @@
 <h1 align="center">Codux</h1>
 
 <p align="center">
-  <b>为 AI 编程而生的高性能终端 —— 桌面、手机、服务器,一套工作区</b><br/>
-  用 <b>Rust + GPUI</b> 原生打造，统一 Codex、Claude Code 等 9+ AI 编程 CLI，整合实时状态、Token 统计、本地记忆与凭证隔离的 SSH / 数据库访问，并用加密链路连通桌面、手机和主机端，让你随时随地接管长时间运行的 agent 任务。
+  <b>精简高性能的 AI 编程终端 —— 桌面、手机、主机端一套工作区</b><br/>
+  基于 <b>Rust + GPUI</b> 原生打造，聚焦核心 AI 编程 CLI（<b>Codex</b>、<b>Claude Code</b>、<b>OpenCode</b>、<b>Agy</b>），整合实时运行状态、Git Worktree 工作流、Token 统计、本地记忆与端到端加密多端互联。
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
 <p align="center">
   <a href="https://github.com/magalab/codux">项目仓库</a> &middot;
   <a href="https://github.com/magalab/codux/releases/latest">下载</a> &middot;
-  <a href="https://github.com/magalab/codux/releases">移动端</a> &middot;
+  <a href="CHANGELOG.zh-CN.md">更新日志</a> &middot;
   <a href="https://github.com/magalab/codux/issues">反馈</a>
 </p>
 
@@ -32,183 +32,102 @@
 
 ![Codux](docs/images/screenshot.png)
 
+## 核心特性
 
-## 为什么用 Codux
+Codux 是面向重度 AI 编程 CLI 开发者的原生控制台，专注于多项目、多 worktree 与长会话 Agent 任务的稳定运行。
 
-AI 编程 CLI 很强——也极其容易失控。真正干活时，工作会散落到项目、Git worktree、终端、历史会话、Token、远程 shell，和你只记得一半的上下文里。**Codux 把这片混乱收进一个稳定的原生工作台，专为认真做 AI 编程的人打造。**
+- **以 Worktree 为中心的工作区**：在同一窗口管理多个项目与 Git worktree，每个任务独立保留终端、Git diff/状态、文件与 AI 会话。
+- **核心 AI CLI 集成**：通过非侵入式 wrapper 与适配器支持 **Codex**、**Claude Code**、**OpenCode**、**Agy**，提供实时状态、历史会话恢复与模型/权限控制。
+- **Token 统计与本地记忆**：按工具、模型、项目、worktree 与日期统计 Token 用量；本地保存项目画像与偏好记忆，并自动注入支持的 CLI，不污染仓库文件。
+- **自定义外部打开应用**：内置系统 Terminal，同时支持在「设置 → 通用 → 外部打开应用」或工具栏「添加应用…」中自由添加常用编辑器和终端。
+- **端到端加密多端互联**：基于 [iroh](https://iroh.computer)，桌面端、手机端与无头主机端（`codux-agent`）经加密 P2P / 中继直连，无需公网 IP。
+- **Windows + WSL 原生集成**：将已安装的 WSL 发行版作为原生运行环境，文件、Git、worktree、终端和 AI 会话全部留在 Linux 中运行。
+- **本地优先**：项目、会话、记忆与统计数据全部留在本地，无云端依赖、无需注册账号。
 
-| AI 编程哪里容易乱 | Codux 给你什么 |
-| :---------------- | :------------- |
-| 每个 AI CLI 各管各的状态 | 一个按项目组织的视图，统一 Codex、Claude Code、Oh My Pi、OpenCode、Kiro CLI、Kimi Code、CodeWhale、MiMo Code、Agy。 |
-| 长 agent 任务难恢复 | 实时运行状态、本地历史、会话恢复，还有跟着 worktree 走的上下文。 |
-| 并行任务互相打架 | 以 worktree 为核心：每个任务保留自己的终端、Git 状态、文件和 AI 会话。 |
-| Token 花销是个黑盒 | 按工具、模型、项目、worktree、日期统计用量——不用再记账。 |
-| 会话之间上下文蒸发 | 本地记忆保存习惯、项目画像、模块笔记，并自动注入回支持的 CLI。 |
-| 凭证被贴进提示词 | 已保存、已测试的 SSH 与数据库配置，加 `codux-ssh` / `codux-db` 两个 **凭证永不外泄** 的命令给 agent 用。 |
-| 任务跑一半离开电脑 | 用手机通过 P2P / 中继链路配对，随时随地接着控制会话。 |
-| 代码在另一台机器上 | 连上一台 Codux 主机——服务器、闲置的 Mac 或 Linux——像操作本地一样驱动它的终端、Git 和 AI。 |
-| Windows 项目放在 WSL 里 | 将已安装的 WSL 发行版作为 Codux 原生运行环境，文件、Git、worktree、终端和 AI 会话都留在 Linux 内。 |
+## 快速上手
 
-Codux **不是** 又一个编辑器。它是给重度泡在 AI 编程 CLI 里的开发者的控制台，让多项目、长会话的 agent 工作稳得住。
-
-## 三步上手
-
-macOS —— 用 [Homebrew](https://brew.sh) 安装：
+macOS 使用 [Homebrew](https://brew.sh) 安装：
 
 ```bash
 brew install --cask magalab/tap/codux
 ```
 
-1. **打开一个项目。** Git worktree、项目状态和会话按项目自动就位。
-2. **在内置终端里启动你的 AI CLI** —— `codex`、`claude`、`opencode` 都行。非侵入 wrapper 自动点亮实时状态、Token 统计和记忆注入，零配置。
-3. **起身走人。** 手机或主机端配对一次，之后在任何地方接管同一个正在运行的会话。
+1. **打开项目**：自动识别 Git worktree 与项目会话。
+2. **在内置终端启动 AI CLI**（`codex`、`claude`、`opencode`、`agy`）：零配置开启实时状态、Token 统计与本地记忆注入。
+3. **按需添加外部应用**：通过工具栏打开菜单的「添加应用…」或「设置 → 通用」添加常用编辑器 / 终端。
 
-Windows 或不用 Homebrew：见[下载](#下载)。
-
-## 凭证永远不进 AI 的上下文
-
-Agent 干活离不开服务器和数据库——但把密码贴进提示词、或让模型去读你的配置文件，正是凭证泄露的常见方式。Codux 把连接配置存在本地，只给 agent 两个安全命令：
-
-- **`codux-ssh`** —— agent 运行 `codux-ssh list` 只能看到配置名和主机，连接由 wrapper 代为完成。密码和密钥在 Codux 的辅助进程内部注入，永远不会进入模型上下文、会话记录或 shell 历史。
-- **`codux-db`** —— 对 MySQL / PostgreSQL / SQLite / Redis 做同样的隔离：在 Codux 里保存一次，agent 按配置名查询。只读配置由 wrapper 强制执行 SQL/Redis 命令白名单，模型无法自行提权。Redis 当前仅支持明文 TCP。
-- **零项目配置。** 所有支持的 CLI 都会通过 Codux 环境指令自动知道这两个命令的存在。
-
-<p align="center"><img src="docs/images/credential-isolation.png" alt="codux-ssh list 只显示配置名和主机——没有任何密码"></p>
+Windows、Linux 或手动下载见下方[下载](#下载)。
 
 ## AI CLI 支持
 
-Codux 使用非侵入式 wrapper 和各工具适配器。为了注入 Codux 上下文，它不会写入项目提示词文件，也不会修改你的全局 AI CLI 配置。
+Codux 坚持非侵入原则：不会向仓库写入提示词文件，也不会修改全局 AI CLI 配置。
 
-| AI CLI | 实时状态 | Token 用量 | 模型设置 | 完全权限模式 | 环境指令注入 |
+| AI CLI | 实时状态 | Token 用量 | 模型设置 | 完全权限模式 | 本地记忆注入 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| Codex | ✓ | ✓ | ✓ | ✓ | ✓，通过 developer instructions |
-| Claude Code / reclaude | ✓ | ✓ | ✓ | ✓ | ✓，通过 `--append-system-prompt` |
-| Oh My Pi | ✓，通过原生 OSC | ✓ | ✓ | ✓ | ✓，通过 `--append-system-prompt` |
-| OpenCode | ✓ | ✓ | ✓ | ✓ | ✓，通过 Codux 托管的 plugin 配置 |
-| MiMo Code | ✓ | ✓ | ✓ | ✓ | ✓，通过 Codux 托管的 plugin 配置 |
-| Kimi Code | ✓ | ✓ | ✓ | — | ✓，通过 Codux 托管的 `--agent-file` |
-| Kiro CLI | ✓ | ✓ | ✓ | ✓ | 不注入；暂无已确认的非侵入提示词通道 |
-| CodeWhale | ✓ | ✓ | ✓ | ✓ | 不注入交互式会话 |
-| Agy | ✓ | ✓ | ✓ | ✓ | 不注入；暂无已确认的非侵入提示词通道 |
+| Codex | ✓ | ✓ | ✓ | ✓ | ✓（via developer instructions） |
+| Claude Code | ✓ | ✓ | ✓ | ✓ | ✓（via `--append-system-prompt`） |
+| OpenCode | ✓ | ✓ | ✓ | ✓ | ✓（via Codux 托管 plugin 配置） |
+| Agy | ✓ | ✓ | ✓ | ✓ | 不注入（暂无非侵入通道） |
 
-环境指令包含 Codux 记忆，以及 `codux-ssh`、`codux-db` 等运行时命令说明。对暂不支持注入的工具，Codux 仍会尽可能追踪会话状态，但不会为了提示词注入去强写项目文件或用户级配置。
+## 多端互联与主机端
 
-## 一套工作区，多端互联
-
-> **Beta。** 连接主机端会先在本次版本里以 beta 形式上线——连接、配对、主机侧数据链路都还在持续测试中，可能会有粗糙的地方，欢迎反馈。
-
-桌面端、手机、主机端互为 **peer**，经端到端加密的 **P2P / 中继链路** 连通，让你随时随地接着跑长 agent 任务。
-
-- **能直连就直连。** Codux 优先走 P2P，网络环境不允许时自动回落到中继。
-- **不是 SSH 远程桌面。** 设备配对一次，之后就是直接连到 Codux 自己。
-- **不需要公网 IP。** 桌面、手机和主机端都可以在家庭、公司和移动网络下完成配对与重连。
+桌面端、手机端和主机端作为对等节点通过端到端加密 P2P / 中继互联，实际任务始终留在主机上运行，切换设备不中断会话。
 
 ```mermaid
 flowchart LR
-    subgraph drivers["从这里操控"]
-        P["📱 手机"]
-        D["💻 桌面端"]
+    subgraph drivers["操控端"]
+        P["手机"]
+        D["桌面端"]
     end
-    subgraph hosts["活儿跑在这里（主机）"]
-        D2["💻 另一台桌面"]
-        H["🖥️ 主机端<br/>服务器 · 闲置 Mac · Linux"]
+    subgraph hosts["主机（任务运行位置）"]
+        D2["另一台桌面端"]
+        H["无头主机端（codux-agent）"]
     end
-    P -->|"🔒 P2P / 中继"| D2
-    P -->|"🔒 P2P / 中继"| H
-    D -->|"🔒 P2P / 中继"| D2
-    D -->|"🔒 P2P / 中继"| H
+    P -->|"端到端加密 P2P / 中继"| D2
+    P -->|"端到端加密 P2P / 中继"| H
+    D -->|"端到端加密 P2P / 中继"| D2
+    D -->|"端到端加密 P2P / 中继"| H
 ```
-
-任意操控端——**桌面**或**手机**——都能连接任意主机——**另一台桌面**或**主机端**。桌面端既能托管自己的项目，也能去操控别人；手机只负责操控。真正的工作始终留在主机上，所以换设备不会打断会话。
-
-- **手机接力。** 几秒完成配对，在手机上继续同一批终端、历史和 AI 会话。
-- **主机端。** 把 `codux` 跑在服务器、闲置 Mac 或 Linux 上，像本地一样驱动它的终端、Git 和 AI。详见 [`apps/agent/README.md`](apps/agent/README.md)。
-- **会话不断。** 断线重连后，恢复的是同一批正在运行的 shell 和 agent 会话。
-
-## 本地优先
-
-- **数据是你的。** 项目、终端、会话、记忆、Token 统计和凭证全都留在你自己的机器上——没有 Codux 云端，也不需要注册账号。
-- **链路加密。** 桌面 ⇄ 手机 ⇄ 主机之间端到端加密；走不通 P2P 时，中继也只转发密文。
-- **原则性非侵入。** Codux 不会往你的仓库里写提示词文件，也不会改 AI CLI 的全局配置——所有上下文注入都经由可审查的 wrapper 和各工具适配器完成。
 
 ## 下载
 
-**桌面端**
+### 桌面端
 
-macOS —— 用 [Homebrew](https://brew.sh) 安装：
+macOS 使用 [Homebrew](https://brew.sh) 安装：
 
 ```bash
 brew install --cask magalab/tap/codux
 ```
 
-或直接下载：
+或从 [GitHub Releases](https://github.com/magalab/codux/releases/latest) 直接下载安装包：
 
 | 平台 | 下载 |
 | :--- | :--- |
-| macOS · Apple 芯片 | [⬇ `codux-macos-aarch64.dmg`](https://github.com/magalab/codux/releases/latest/download/codux-macos-aarch64.dmg) |
-| macOS · Intel | [⬇ `codux-macos-x86_64.dmg`](https://github.com/magalab/codux/releases/latest/download/codux-macos-x86_64.dmg) |
-| Windows 11 · x64 | [⬇ `codux-windows-x86_64-setup.exe`](https://github.com/magalab/codux/releases/latest/download/codux-windows-x86_64-setup.exe) |
+| macOS · Apple 芯片 | [`codux-macos-aarch64.dmg`](https://github.com/magalab/codux/releases/latest/download/codux-macos-aarch64.dmg) |
+| macOS · Intel | [`codux-macos-x86_64.dmg`](https://github.com/magalab/codux/releases/latest/download/codux-macos-x86_64.dmg) |
+| Windows 11 · x64 | [`codux-windows-x86_64-setup.exe`](https://github.com/magalab/codux/releases/latest/download/codux-windows-x86_64-setup.exe) |
 
-macOS 打开 `.dmg` 拖进「应用程序」；Windows 双击安装。装好后打开一个项目、在终端启动 AI CLI 就行。
+### 主机端（`codux-agent`）
 
-**Windows + WSL。** 打开「设置 → WSL」启用集成，可直接安装或选择发行版，并一键安装、更新 Codux Runtime。新建项目时选择该 WSL 发行版内的目录，之后文件、Git、worktree、终端与 AI 会话都会自动通过 WSL 运行。
-
-**移动端**
-
-从 [Codux GitHub Releases](https://github.com/magalab/codux/releases) 下载 Android APK，iOS 版见 [App Store](https://apps.apple.com/cn/app/codux/id6772156906)。
-
-> **为什么 iOS 版收费？** Codux 完全开源（GPL-3.0），桌面端与 Android 版免费。iOS 定价仅用于覆盖苹果每年 99 美元的开发者费用与收入抽成，支持项目持续开发，无订阅、无内购。不想付费？可从本仓库的 [`apps/mobile`](apps/mobile) 获取源码自行编译，功能完全一致。
-
-**主机端（无界面 · `codux-agent`）** —— Beta，随 2.0 发布
-
-macOS / Linux —— 一行装好（自动识别系统/架构，装成 `codux` 放进 `PATH`）：
+macOS / Linux 一键安装（自动识别架构并安装为 `codux`）：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/magalab/codux/main/apps/agent/scripts/install.sh | sh
 ```
 
-参数：`--beta` · `--version <x.y.z>` · `--dir <路径>` · `--setup` · `--mirror <前缀>`（GitHub 慢时走镜像）· `--uninstall`。或直接下载二进制：
-
 | 平台 | 下载 |
 | :--- | :--- |
-| macOS · Apple 芯片 | [⬇ `codux-macos-aarch64`](https://github.com/magalab/codux/releases/latest/download/codux-macos-aarch64) |
-| macOS · Intel | [⬇ `codux-macos-x86_64`](https://github.com/magalab/codux/releases/latest/download/codux-macos-x86_64) |
-| Linux · arm64 | [⬇ `codux-linux-aarch64`](https://github.com/magalab/codux/releases/latest/download/codux-linux-aarch64) |
-| Linux · x64 | [⬇ `codux-linux-x86_64`](https://github.com/magalab/codux/releases/latest/download/codux-linux-x86_64) |
-| Windows · x64 | [⬇ `codux-windows-x86_64.exe`](https://github.com/magalab/codux/releases/latest/download/codux-windows-x86_64.exe) |
+| macOS · Apple 芯片 | [`codux-macos-aarch64`](https://github.com/magalab/codux/releases/latest/download/codux-macos-aarch64) |
+| macOS · Intel | [`codux-macos-x86_64`](https://github.com/magalab/codux/releases/latest/download/codux-macos-x86_64) |
+| Linux · arm64 | [`codux-linux-aarch64`](https://github.com/magalab/codux/releases/latest/download/codux-linux-aarch64) |
+| Linux · x64 | [`codux-linux-x86_64`](https://github.com/magalab/codux/releases/latest/download/codux-linux-x86_64) |
+| Windows · x64 | [`codux-windows-x86_64.exe`](https://github.com/magalab/codux/releases/latest/download/codux-windows-x86_64.exe) |
 
-把二进制放到 `PATH` 上（命名为 `codux`），然后 `codux config` → `codux install` → `codux qrcode`。
+安装后依次执行 `codux config` → `codux install` → `codux qrcode`，完整命令说明见 [`apps/agent/README.md`](apps/agent/README.md)。
 
-运行 `codux <命令> --help` 查看详情，或见 [`apps/agent/README.md`](apps/agent/README.md)。
+### 移动端
 
-<details>
-<summary><b>主机端全部命令</b></summary>
-
-| 命令 | 作用 |
-| :--- | :--- |
-| `codux config` | 交互式初始化（设备名、中继），写入 `codux.toml`。 |
-| `codux install` | 安装为开机自启服务（launchd / `systemd --user` / 任务计划程序）。 |
-| `codux start` / `stop` | 前台启动 / 停止主机端。 |
-| `codux status` | 是否在运行、节点 id、已配对设备数。 |
-| `codux qrcode` / `link` | 显示配对二维码 / 打印配对 ticket，粘到桌面端。 |
-| `codux device` | 列出已配对设备；`device:del <id>` / `device:rename <id>` / `device:clear` 管理。 |
-| `codux update` | 下载、校验并替换当前二进制，再重启主机端。 |
-| `codux uninstall` | 停止并移除该服务。 |
-
-</details>
-
-## Web 隧道浏览器
-
-当桌面端连接到已配对的主机端后，工具栏里的地球图标 **Web Tunnel Browser** 会打开一个独立代理的 Chromium 浏览器，**以主机的身份**上网：主机端跑着 Vite `http://127.0.0.1:5173/`，在隧道浏览器里输入这个地址，就会通过加密的 Codux 链路打开——HTTPS、WebSocket、HMR、局域网地址、`.local` 和 VPN 路由都支持。
-
-<details>
-<summary><b>诊断与说明</b></summary>
-
-- `localhost` 等地址在主机端解析，而不是在当前桌面端解析。
-- 每个 `codux-agent` 都内置诊断页 `http://127.0.0.1:8765/`。通过 Web 隧道浏览器打开它，可以检查隧道健康状态和实时往返延迟。
-- 在同一台电脑上测试也会走同一套隧道链路；但要验证跨机器网络可达性，仍应把 Codux 主机端跑在另一台机器上。
-
-</details>
+可从 [GitHub Releases](https://github.com/magalab/codux/releases)（`mobile-v*` 标签）下载 Android APK，或基于 [`apps/mobile`](apps/mobile) 源码自行构建。
 
 ## 快捷键
 
@@ -219,29 +138,34 @@ curl -fsSL https://raw.githubusercontent.com/magalab/codux/main/apps/agent/scrip
 | 切换 AI 面板 | `⌘Y` |
 | 切换项目 | `⌘1` – `⌘9` |
 
-所有快捷键都能在 **设置 → 快捷键** 里自定义。
+所有快捷键均可在 **设置 → 快捷键** 中自定义。
 
 ## 系统要求
 
-**桌面端**
+- **桌面端**：macOS 14.0 (Sonoma)+ 或 Windows 11
+- **主机端（`codux-agent`）**：macOS、Linux 或 Windows（`x86_64` / `arm64`）
 
-- macOS 14.0 (Sonoma) 或更高
-- Windows 11
+## 从源码构建
 
-**主机端（`codux-agent`）**
+```bash
+# 桌面端
+cargo run -p codux
 
-- macOS、Linux、Windows（x86_64 与 arm64）
+# 主机端
+cargo run -p codux-agent
+```
 
-## 反馈
+## 反馈与日志
 
-发现 Bug 或有功能建议？欢迎在 [GitHub Issues](https://github.com/magalab/codux/issues) 提出。
+欢迎在 [GitHub Issues](https://github.com/magalab/codux/issues) 提交 Bug 或建议。
 
-提交 Bug 时，推荐用 **帮助 → 导出诊断包**，把生成的 `.zip` 附上——里面有运行日志、轮转日志、性能摘要、应用状态、无效状态备份，以及可匹配到的 macOS 诊断报告。
+可通过 **帮助 → 导出诊断包** 生成日志压缩包，或手动查看运行日志：
 
-手动日志路径：
+- macOS：`~/Library/Application Support/Codux/logs/runtime-rust.log`
+- Windows：`%APPDATA%\Codux\logs\runtime-rust.log`
 
-- `~/Library/Application Support/Codux/logs/runtime-rust.log`
-- `~/Library/Application Support/Codux/logs/performance-summary.json`
-- `%APPDATA%\Codux\logs\runtime-rust.log`
+## 上游致谢与协议
 
----
+本仓库最初派生自 [duxweb/codux](https://github.com/duxweb/codux)，现已独立精简并持续维护。衷心感谢原作者对 Codux 的开创性工作。
+
+本项目基于 [GPL-3.0 协议](LICENSE) 开源。

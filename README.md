@@ -5,8 +5,8 @@
 <h1 align="center">Codux</h1>
 
 <p align="center">
-  <b>The high-performance AI coding terminal — desktop, phone, and server, one workspace</b><br/>
-  Built with <b>Rust + GPUI</b>, Codux unifies Codex, Claude Code, and 9+ AI coding CLIs with live agent status, token analytics, local memory, credential-isolated SSH &amp; database access, and encrypted device links for taking over long-running agent work from anywhere.
+  <b>A streamlined, high-performance AI coding terminal — desktop, mobile, and headless host in one workspace</b><br/>
+  Built with <b>Rust + GPUI</b>, focused on core AI coding CLIs (<b>Codex</b>, <b>Claude Code</b>, <b>OpenCode</b>, <b>Agy</b>) with live agent status, Git worktree workflows, token analytics, local memory, and encrypted P2P/relay device links.
 </p>
 
 <p align="center">
@@ -20,8 +20,8 @@
 <p align="center">
   <a href="https://github.com/magalab/codux">Repository</a> &middot;
   <a href="https://github.com/magalab/codux/releases/latest">Download</a> &middot;
-  <a href="https://github.com/magalab/codux/releases">Mobile</a> &middot;
-  <a href="https://github.com/magalab/codux/issues">Feedback</a>
+  <a href="CHANGELOG.md">Changelog</a> &middot;
+  <a href="https://github.com/magalab/codux/issues">Issues</a>
 </p>
 
 <p align="center">
@@ -32,183 +32,102 @@
 
 ![Codux](docs/images/screenshot.png)
 
+## Features
 
-## Why Codux
+Codux is a native control plane for developers who live in AI coding CLIs and run multi-project, long-running agent workflows.
 
-AI coding CLIs are incredibly powerful — and incredibly easy to lose control of. Real work sprawls across projects, Git worktrees, terminals, sessions, tokens, remote shells, and context you half-remember. **Codux turns that chaos into one durable, native workspace built for serious AI coding.**
-
-| When AI coding gets messy | Codux gives you |
-| :------------------------ | :-------------- |
-| Every AI CLI has its own state | One project-aware view across Codex, Claude Code, Oh My Pi, OpenCode, Kiro CLI, Kimi Code, CodeWhale, MiMo Code, and Agy. |
-| Long agent runs are hard to resume | Live status, local history, session restore, and context that follows each worktree. |
-| Parallel tasks collide | A worktree-first model where every task keeps its own terminals, Git state, files, and AI sessions. |
-| Token spend is a black box | Usage by tool, model, project, worktree, and day — no spreadsheets. |
-| Context evaporates between sessions | Local memory for habits, project profiles, and module notes, injected back into supported CLIs automatically. |
-| Credentials end up in prompts | Saved, tested SSH and database profiles, plus `codux-ssh` / `codux-db` commands agents can use **without ever seeing your credentials**. |
-| You walk away mid-run | Pair your phone over P2P / relay links and keep driving the session from anywhere. |
-| The code lives on another machine | Connect a headless host — a server, spare Mac, or Linux box — and drive its terminals, Git, and AI as if they were local. |
-| Your Windows project lives in WSL | Use an installed WSL distribution as a native Codux runtime, keeping files, Git, worktrees, terminals, and AI sessions inside Linux. |
-
-Codux is **not** another editor. It's the control plane for developers who live in AI coding CLIs and need a rock-solid way to run multi-project, long-running agent work.
+- **Worktree-First Workspace**: Manage multiple projects and Git worktrees in one window — each worktree keeps its own terminals, Git diff/status, files, and AI sessions.
+- **Core AI CLI Integration**: Non-invasive wrappers and adapters for **Codex**, **Claude Code**, **OpenCode**, and **Agy** with live run status, session history/restore, and model/permission controls.
+- **Token Analytics & Local Memory**: Track token usage by tool, model, project, worktree, and day; store reusable local memory and inject it back into supported CLIs without touching your repo files.
+- **Customizable External Apps**: Built-in system Terminal plus user-configurable external editors/terminals via **Settings → General → Open With Applications** or **Add Application…** in the toolbar.
+- **Encrypted Multi-Device Handoff**: Powered by [iroh](https://iroh.computer), pair Desktop, Mobile, and Headless Host (`codux-agent`) over end-to-end encrypted P2P/relay links with no public IP required.
+- **Windows + WSL Support**: Use an installed WSL distribution as a native runtime so files, Git, worktrees, terminals, and AI sessions stay inside Linux.
+- **Local-First**: All projects, sessions, memory, and stats stay on your machines — no cloud account required.
 
 ## Quick Start
 
-macOS — install with [Homebrew](https://brew.sh):
+Install on macOS with [Homebrew](https://brew.sh):
 
 ```bash
 brew install --cask magalab/tap/codux
 ```
 
-1. **Open a project.** Git worktrees, project state, and per-project sessions are picked up automatically.
-2. **Start your AI CLI in the built-in terminal** — `codex`, `claude`, `opencode`, and friends. The non-invasive wrapper lights up live status, token tracking, and memory injection with zero configuration.
-3. **Leave the desk.** Pair your phone or a headless host once, then take over the same running session from anywhere.
+1. **Open a project** — Git worktrees and per-project sessions are detected automatically.
+2. **Launch your AI CLI** (`codex`, `claude`, `opencode`, `agy`) in the built-in terminal — live status, token tracking, and memory injection work out of the box.
+3. **Add your favorite external apps** from the toolbar Open menu (**Add Application…**) or **Settings → General**.
 
-On Windows, or without Homebrew: see [Download](#download).
-
-## Your Credentials Never Reach the AI
-
-Agents constantly need servers and databases — but pasting a password into a prompt, or letting the model read your config files, is exactly how credentials leak. Codux stores connection profiles locally and hands agents two safe commands instead:
-
-- **`codux-ssh`** — the agent runs `codux-ssh list`, sees profile names and hosts only, and connects through the wrapper. Passwords and keys are injected inside Codux's helper process; they never enter the model's context, the transcript, or your shell history.
-- **`codux-db`** — the same isolation for MySQL / PostgreSQL / SQLite / Redis: saved once in Codux, queried by profile name. Read-only profiles are enforced inside the wrapper with a command allowlist, so the model can't escalate its own access. Redis currently supports plain TCP only.
-- **Zero per-project setup.** Every supported CLI learns about these commands automatically through Codux's environment directives.
-
-<p align="center"><img src="docs/images/credential-isolation.png" alt="codux-ssh list shows profile names and hosts only — never passwords"></p>
+For Windows, Linux, or manual downloads, see [Download](#download).
 
 ## AI CLI Support
 
-Codux uses non-invasive wrappers and per-tool adapters. It does not write project prompt files or mutate your global AI CLI configuration just to inject Codux context.
+Codux uses non-invasive wrappers and per-tool adapters. It never writes prompt files into your repositories or mutates your global AI CLI configs.
 
-| AI CLI | Live status | Token usage | Model setting | Full-access mode | Environment directives |
+| AI CLI | Live status | Token usage | Model setting | Full-access mode | Memory injection |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | Codex | ✓ | ✓ | ✓ | ✓ | ✓ via developer instructions |
-| Claude Code / reclaude | ✓ | ✓ | ✓ | ✓ | ✓ via `--append-system-prompt` |
-| Oh My Pi | ✓ via native OSC | ✓ | ✓ | ✓ | ✓ via `--append-system-prompt` |
+| Claude Code | ✓ | ✓ | ✓ | ✓ | ✓ via `--append-system-prompt` |
 | OpenCode | ✓ | ✓ | ✓ | ✓ | ✓ via managed plugin config |
-| MiMo Code | ✓ | ✓ | ✓ | ✓ | ✓ via managed plugin config |
-| Kimi Code | ✓ | ✓ | ✓ | — | ✓ via managed `--agent-file` |
-| Kiro CLI | ✓ | ✓ | ✓ | ✓ | Not injected; no confirmed non-invasive prompt channel |
-| CodeWhale | ✓ | ✓ | ✓ | ✓ | Not injected for interactive sessions |
-| Agy | ✓ | ✓ | ✓ | ✓ | Not injected; no confirmed non-invasive prompt channel |
+| Agy | ✓ | ✓ | ✓ | ✓ | Not injected (no non-invasive channel) |
 
-Environment directives include Codux memory plus runtime commands such as `codux-ssh` and `codux-db`. For unsupported tools, Codux still tracks sessions where possible, but it will not force prompt injection through project files or user-level config.
+## Multi-Device & Headless Host
 
-## One Workspace, Every Device
-
-> **Beta.** Connecting to a headless host ships first as a beta in this release — the connection, pairing, and host-side data flow are still under active testing, so expect rough edges. Feedback is very welcome.
-
-Powered by [iroh](https://iroh.computer), desktop, phone, and a headless host all act as **peers** over end-to-end encrypted **P2P / relay links**, so you can keep driving long agent runs from anywhere.
-
-- **Direct when possible.** Codux prefers P2P paths and falls back to relay when the network requires it.
-- **Not SSH remote desktop.** Pair devices once, then connect straight into Codux itself.
-- **No public IP required.** Desktop, phone, and host can pair and reconnect across ordinary home, office, and mobile networks.
+Desktop, mobile, and headless hosts connect as peers over end-to-end encrypted P2P/relay links — work stays on the host machine so switching devices never interrupts a running session.
 
 ```mermaid
 flowchart LR
-    subgraph drivers["You drive from"]
-        P["📱 Phone"]
-        D["💻 Desktop"]
+    subgraph drivers["Controllers"]
+        P["Phone"]
+        D["Desktop"]
     end
-    subgraph hosts["Work runs on (the host)"]
-        D2["💻 Another desktop"]
-        H["🖥️ Headless host<br/>server · spare Mac · Linux"]
+    subgraph hosts["Hosts (where work runs)"]
+        D2["Another Desktop"]
+        H["Headless Host (codux-agent)"]
     end
-    P -->|"🔒 P2P / Relay"| D2
-    P -->|"🔒 P2P / Relay"| H
-    D -->|"🔒 P2P / Relay"| D2
-    D -->|"🔒 P2P / Relay"| H
+    P -->|"E2E Encrypted P2P / Relay"| D2
+    P -->|"E2E Encrypted P2P / Relay"| H
+    D -->|"E2E Encrypted P2P / Relay"| D2
+    D -->|"E2E Encrypted P2P / Relay"| H
 ```
-
-Any controller — a **desktop** or a **phone** — can connect to any host — **another desktop** or a **headless host**. A desktop is both: it hosts its own projects and can drive others; a phone drives only. The work stays on the host machine, so switching devices does not interrupt the session.
-
-- **Phone handoff.** Pair in seconds and continue the same terminals, history, and AI sessions from your phone.
-- **Headless host.** Run `codux` on a server, spare Mac, or Linux box and drive its terminals, Git, and AI as if they were local. See [`apps/agent/README.md`](apps/agent/README.md).
-- **Session continuity.** Reconnect to the same running shells and agent sessions after disconnects.
-
-## Local-First by Design
-
-- **Your data stays yours.** Projects, terminals, sessions, memory, token stats, and credentials live on your machines — there is no Codux cloud and no account to sign up for.
-- **Encrypted device links.** Desktop ⇄ phone ⇄ host traffic is end-to-end encrypted; relays only forward ciphertext when a direct P2P path isn't possible.
-- **Non-invasive by principle.** Codux never writes prompt files into your repositories and never mutates your AI CLIs' global configs — all context injection goes through wrappers and per-tool adapters you can inspect.
 
 ## Download
 
-**Desktop app**
+### Desktop App
 
-macOS — install with [Homebrew](https://brew.sh):
+macOS via [Homebrew](https://brew.sh):
 
 ```bash
 brew install --cask magalab/tap/codux
 ```
 
-Or download directly:
+Or download installers directly from [GitHub Releases](https://github.com/magalab/codux/releases/latest):
 
 | Platform | Download |
 | :--- | :--- |
-| macOS · Apple Silicon | [⬇ `codux-macos-aarch64.dmg`](https://github.com/magalab/codux/releases/latest/download/codux-macos-aarch64.dmg) |
-| macOS · Intel | [⬇ `codux-macos-x86_64.dmg`](https://github.com/magalab/codux/releases/latest/download/codux-macos-x86_64.dmg) |
-| Windows 11 · x64 | [⬇ `codux-windows-x86_64-setup.exe`](https://github.com/magalab/codux/releases/latest/download/codux-windows-x86_64-setup.exe) |
+| macOS · Apple Silicon | [`codux-macos-aarch64.dmg`](https://github.com/magalab/codux/releases/latest/download/codux-macos-aarch64.dmg) |
+| macOS · Intel | [`codux-macos-x86_64.dmg`](https://github.com/magalab/codux/releases/latest/download/codux-macos-x86_64.dmg) |
+| Windows 11 · x64 | [`codux-windows-x86_64-setup.exe`](https://github.com/magalab/codux/releases/latest/download/codux-windows-x86_64-setup.exe) |
 
-Open the macOS `.dmg` and drag Codux to Applications; double-click the Windows installer. Then open a project, start your AI CLI, and go.
+### Headless Host (`codux-agent`)
 
-**Windows + WSL.** Open **Settings → WSL** to enable the integration, install or select a distribution, and install or update Codux Runtime with one click. When adding a project, choose a directory inside that WSL distribution; Codux then routes its files, Git, worktrees, terminals, and AI sessions through WSL automatically.
-
-**Mobile app**
-
-Download the Android APK from the [Codux GitHub Releases](https://github.com/magalab/codux/releases). The iOS app is available on the [App Store](https://apps.apple.com/cn/app/codux/id6772156906).
-
-> **Why is the iOS app paid?** Codux is fully open source (GPL-3.0); desktop and Android are free. The iOS price only covers Apple’s $99/year developer fee and revenue cut, and supports ongoing development — no subscriptions, no in-app purchases. Prefer not to pay? Build the identical app yourself from this repo's [`apps/mobile`](apps/mobile) source.
-
-**Headless host (`codux-agent`)** — Beta, ships with 2.0
-
-macOS / Linux — one line (auto-detects OS/arch, installs as `codux` on your `PATH`):
+macOS / Linux quick install (installs `codux` on your `PATH`):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/magalab/codux/main/apps/agent/scripts/install.sh | sh
 ```
 
-Flags: `--beta` · `--version <x.y.z>` · `--dir <path>` · `--setup` · `--mirror <prefix>` (if GitHub is slow where you are) · `--uninstall`. Or download the binary directly:
-
 | Platform | Download |
 | :--- | :--- |
-| macOS · Apple Silicon | [⬇ `codux-macos-aarch64`](https://github.com/magalab/codux/releases/latest/download/codux-macos-aarch64) |
-| macOS · Intel | [⬇ `codux-macos-x86_64`](https://github.com/magalab/codux/releases/latest/download/codux-macos-x86_64) |
-| Linux · arm64 | [⬇ `codux-linux-aarch64`](https://github.com/magalab/codux/releases/latest/download/codux-linux-aarch64) |
-| Linux · x64 | [⬇ `codux-linux-x86_64`](https://github.com/magalab/codux/releases/latest/download/codux-linux-x86_64) |
-| Windows · x64 | [⬇ `codux-windows-x86_64.exe`](https://github.com/magalab/codux/releases/latest/download/codux-windows-x86_64.exe) |
+| macOS · Apple Silicon | [`codux-macos-aarch64`](https://github.com/magalab/codux/releases/latest/download/codux-macos-aarch64) |
+| macOS · Intel | [`codux-macos-x86_64`](https://github.com/magalab/codux/releases/latest/download/codux-macos-x86_64) |
+| Linux · arm64 | [`codux-linux-aarch64`](https://github.com/magalab/codux/releases/latest/download/codux-linux-aarch64) |
+| Linux · x64 | [`codux-linux-x86_64`](https://github.com/magalab/codux/releases/latest/download/codux-linux-x86_64) |
+| Windows · x64 | [`codux-windows-x86_64.exe`](https://github.com/magalab/codux/releases/latest/download/codux-windows-x86_64.exe) |
 
-Put the binary on your `PATH` as `codux`, then run `codux config` → `codux install` → `codux qrcode`.
+Then run `codux config` → `codux install` → `codux qrcode`. See [`apps/agent/README.md`](apps/agent/README.md) for all commands.
 
-Run `codux <command> --help` for details, or see [`apps/agent/README.md`](apps/agent/README.md).
+### Mobile App
 
-<details>
-<summary><b>All headless host commands</b></summary>
-
-| Command | What it does |
-| :--- | :--- |
-| `codux config` | Interactive setup (device name, relay). Writes `codux.toml`. |
-| `codux install` | Run as a startup service (launchd / `systemd --user` / Task Scheduler). |
-| `codux start` / `stop` | Start (foreground) or stop the host. |
-| `codux status` | Whether it's running, node id, and paired-device count. |
-| `codux qrcode` / `link` | Show the pairing QR / print the pairing ticket to paste on the desktop. |
-| `codux device` | List paired devices; `device:del <id>` / `device:rename <id>` / `device:clear` to manage. |
-| `codux update` | Download, verify, and replace this binary, then restart the host. |
-| `codux uninstall` | Stop and remove the service. |
-
-</details>
-
-## Web Tunnel Browser
-
-When you control a paired headless host from Codux Desktop, the globe **Web Tunnel Browser** button opens a proxy-isolated Chromium that browses **as the host**: if the host runs Vite at `http://127.0.0.1:5173/`, type that URL and it opens through the encrypted Codux link — HTTPS, WebSocket, HMR, LAN addresses, `.local` names, and VPN routes included.
-
-<details>
-<summary><b>Diagnostics &amp; notes</b></summary>
-
-- Host-local URLs are resolved on the host, not on your controller machine.
-- Every `codux-agent` serves a built-in diagnostic page at `http://127.0.0.1:8765/`. Open it through the Web Tunnel Browser to verify tunnel health and live round-trip latency.
-- Testing on one computer still exercises the same tunnel path, but true cross-machine reachability should be verified with the Codux host running on a different machine.
-
-</details>
+Download Android APKs from [GitHub Releases](https://github.com/magalab/codux/releases) (`mobile-v*` tags), or build from source in [`apps/mobile`](apps/mobile).
 
 ## Keyboard Shortcuts
 
@@ -219,29 +138,34 @@ When you control a paired headless host from Codux Desktop, the globe **Web Tunn
 | Toggle AI Panel | `⌘Y` |
 | Switch Project | `⌘1` – `⌘9` |
 
-Customize everything in **Settings → Shortcuts**.
+All shortcuts can be customized in **Settings → Shortcuts**.
 
 ## System Requirements
 
-**Desktop app**
+- **Desktop**: macOS 14.0 (Sonoma)+ or Windows 11
+- **Headless Host (`codux-agent`)**: macOS, Linux, or Windows (`x86_64` / `arm64`)
 
-- macOS 14.0 (Sonoma) or later
-- Windows 11
+## Building from Source
 
-**Headless host (`codux-agent`)**
+```bash
+# Desktop app
+cargo run -p codux
 
-- macOS, Linux, and Windows (x86_64 and arm64)
+# Headless agent
+cargo run -p codux-agent
+```
 
-## Feedback
+## Feedback & Diagnostics
 
-Found a bug or have a feature request? Open an [issue on GitHub](https://github.com/magalab/codux/issues).
+Report bugs or request features in [GitHub Issues](https://github.com/magalab/codux/issues).
 
-For bug reports, use **Help → Export Diagnostics** and attach the generated `.zip` — it bundles runtime logs, rotated logs, performance summaries, saved app state, invalid-state backups, and matching macOS diagnostic reports when available.
+You can export diagnostic logs via **Help → Export Diagnostics**, or inspect runtime logs manually:
 
-Manual log paths:
+- macOS: `~/Library/Application Support/Codux/logs/runtime-rust.log`
+- Windows: `%APPDATA%\Codux\logs\runtime-rust.log`
 
-- `~/Library/Application Support/Codux/logs/runtime-rust.log`
-- `~/Library/Application Support/Codux/logs/performance-summary.json`
-- `%APPDATA%\Codux\logs\runtime-rust.log`
+## Upstream & License
 
----
+This repository is an independently maintained, streamlined continuation originally forked from [duxweb/codux](https://github.com/duxweb/codux). Many thanks to the original authors for creating Codux.
+
+Licensed under the [GPL-3.0 License](LICENSE).
