@@ -88,97 +88,8 @@ jobs:
           path: dist/release-notes.md
           if-no-files-found: error
 
-  build:
+  build-and-package:
     needs: metadata
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJson(needs.metadata.outputs.matrix) }}
-
-    runs-on: ${{ matrix.os }}
-    env:
-      CARGO_BUILD_TARGET: ${{ matrix.target }}
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.metadata.outputs.source_ref }}
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.targets || matrix.target }}
-
-      - name: Restore Rust cache
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: rust-release-${{ runner.os }}-${{ matrix.id }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            rust-release-${{ runner.os }}-${{ matrix.id }}-
-            rust-release-${{ runner.os }}-
-
-      - name: Apply release version
-        shell: bash
-        env:
-          RELEASE_NOTES_PATH: dist/release-notes.md
-        run: |
-          mkdir -p dist
-          node apps/desktop/scripts/release/prepare-release.mjs "${{ needs.metadata.outputs.source_ref }}" "${{ needs.metadata.outputs.channel }}"
-
-      - name: Build
-        shell: bash
-        run: |
-          if [[ "${RUNNER_OS}" == "Windows" ]]; then
-            pwsh -NoProfile -ExecutionPolicy Bypass -File tools/build-windows.ps1 -Target "${CARGO_BUILD_TARGET}"
-          else
-            cargo build --release --target "${CARGO_BUILD_TARGET}"
-          fi
-
-      - name: Stage built binary
-        shell: bash
-        run: |
-          rm -rf dist/binary
-          mkdir -p dist/binary
-          if [[ "${RUNNER_OS}" == "Windows" ]]; then
-            cp "target/${CARGO_BUILD_TARGET}/release/codux.exe" dist/binary/codux.exe
-            cp "target/${CARGO_BUILD_TARGET}/release/codux-wrapper-helper.exe" dist/binary/codux-wrapper-helper.exe
-          elif [[ "${RUNNER_OS}" == "macOS" ]]; then
-            cp "target/${CARGO_BUILD_TARGET}/release/codux" dist/binary/codux
-          else
-            cp "target/${CARGO_BUILD_TARGET}/release/codux" dist/binary/codux
-          fi
-
-      - name: Upload built binary
-        uses: actions/upload-artifact@v7
-        with:
-          name: built-binary-${{ matrix.id }}
-          path: dist/binary/*
-          if-no-files-found: error
-
-      - name: Save Rust cache
-        if: always()
-        continue-on-error: true
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: rust-release-${{ runner.os }}-${{ matrix.id }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}
-
-  package:
-    needs:
-      - metadata
-      - build
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.metadata.outputs.matrix) }}
@@ -211,10 +122,27 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
       - name: Install NSIS
         if: runner.os == 'Windows'
         shell: powershell
         run: choco install nsis -y --no-progress
+
+      - name: Restore Rust cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-release-${{ runner.os }}-${{ matrix.id }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            rust-release-${{ runner.os }}-${{ matrix.id }}-
+            rust-release-${{ runner.os }}-
 
       - name: Apply release version
         shell: bash
@@ -224,26 +152,25 @@ jobs:
           mkdir -p dist
           node apps/desktop/scripts/release/prepare-release.mjs "${{ needs.metadata.outputs.source_ref }}" "${{ needs.metadata.outputs.channel }}"
 
-      - name: Download built binary
-        uses: actions/download-artifact@v8
-        with:
-          name: built-binary-${{ matrix.id }}
-          path: dist/binary
-
-      - name: Restore built binary
+      - name: Build
         shell: bash
         run: |
-          mkdir -p "target/${CARGO_BUILD_TARGET}/release"
           if [[ "${RUNNER_OS}" == "Windows" ]]; then
-            cp dist/binary/codux.exe "target/${CARGO_BUILD_TARGET}/release/codux.exe"
-            cp dist/binary/codux-wrapper-helper.exe "target/${CARGO_BUILD_TARGET}/release/codux-wrapper-helper.exe"
-          elif [[ "${RUNNER_OS}" == "macOS" ]]; then
-            cp dist/binary/codux "target/${CARGO_BUILD_TARGET}/release/codux"
-            chmod +x "target/${CARGO_BUILD_TARGET}/release/codux"
+            pwsh -NoProfile -ExecutionPolicy Bypass -File tools/build-windows.ps1 -Target "${CARGO_BUILD_TARGET}"
           else
-            cp dist/binary/codux "target/${CARGO_BUILD_TARGET}/release/codux"
-            chmod +x "target/${CARGO_BUILD_TARGET}/release/codux"
+            cargo build --release --target "${CARGO_BUILD_TARGET}"
           fi
+
+      - name: Save Rust cache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-release-${{ runner.os }}-${{ matrix.id }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}
 
       - name: Import Apple signing certificate
         if: runner.os == 'macOS' && needs.metadata.outputs.macos_formal == 'true'
@@ -275,7 +202,7 @@ jobs:
   publish:
     needs:
       - metadata
-      - package
+      - build-and-package
     runs-on: ubuntu-latest
     env:
       RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
@@ -313,3 +240,19 @@ jobs:
 
       - name: Publish GitHub release and update metadata
         run: node apps/desktop/scripts/release/publish-github-release.mjs
+
+      - name: Publish Homebrew tap
+        if: needs.metadata.outputs.channel == 'stable'
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          HOMEBREW_TAP_REPO: ${{ vars.HOMEBREW_TAP_REPO || format('{0}/homebrew-tap', github.repository_owner) }}
+        run: |
+          if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Skipping Homebrew tap for non-stable tag: ${RELEASE_TAG}"
+            exit 0
+          fi
+          if [[ -z "${HOMEBREW_TAP_TOKEN}" ]]; then
+            echo "Skipping Homebrew tap: HOMEBREW_TAP_TOKEN is not configured"
+            exit 0
+          fi
+          node apps/desktop/scripts/release/publish-homebrew-cask.mjs
