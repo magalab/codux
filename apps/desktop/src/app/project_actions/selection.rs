@@ -236,24 +236,7 @@ impl CoduxApp {
         state: super::app_state::GitPanelState,
     ) -> bool {
         self.state.git = state.git;
-        self.git_review = state.git_review;
-        super::git_actions::merge_git_review_status_files(&mut self.git_review, &self.state.git);
-        let worktree_git_changed = self.sync_current_worktree_git_summary_from_current_git();
-        self.selected_git_file = state.selected_git_file;
-        self.selected_git_files = state.selected_git_files;
-        self.selected_git_branch = state.selected_git_branch;
-        self.git_expanded_sections = state.git_expanded_sections;
-        self.git_expanded_dirs = state.git_expanded_dirs;
-        self.git_tree_children = state.git_tree_children;
-        self.git_diff_preview = state.git_diff_preview;
-        if let Some(content) = state.git_review_content {
-            self.restore_git_review_derived_content(content);
-        } else {
-            self.clear_git_review_derived_content();
-        }
-        self.normalize_selected_git_file();
-        self.normalize_selected_git_branch();
-        worktree_git_changed
+        self.sync_current_worktree_git_summary_from_current_git()
     }
 
     pub(in crate::app) fn sync_current_worktree_git_summary_from_current_git(&mut self) -> bool {
@@ -284,21 +267,10 @@ impl CoduxApp {
         self.reset_file_tree_state();
         self.clear_file_selection();
         self.state.files.clear();
-        self.selected_git_file = None;
-        self.selected_git_files.clear();
-        self.git_expanded_sections =
-            HashSet::from(["changed".to_string(), "untracked".to_string()]);
-        self.git_expanded_dirs.clear();
-        self.git_tree_children.clear();
-        self.record_ui_state_clear("git_tree");
-        self.git_diff_preview = "select a changed file to preview its diff".to_string();
-        self.clear_git_review_derived_content();
-        self.normalize_selected_git_branch();
     }
 
     pub(in crate::app) fn reset_current_worktree_ui_state(&mut self, _cx: &mut Context<Self>) {
         self.state.git = self.current_worktree_initial_git();
-        self.git_review = GitReviewSummary::default();
         self.clear_current_worktree_ui_state();
     }
 

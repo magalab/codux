@@ -34,10 +34,6 @@ pub(in crate::app) enum FilePickerTarget {
 pub(in crate::app) enum AppWindowMode {
     Main,
     About,
-    GitClone,
-    GitCredentials,
-    GitDiff,
-
     Settings,
     ProjectEditor,
     WorktreeCreator,
@@ -84,7 +80,6 @@ pub(in crate::app) struct TerminalRestorePlan {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(in crate::app) enum WorkspaceView {
     Terminal,
-    Review,
     Stats,
 }
 
@@ -101,10 +96,4 @@ pub(in crate::app) enum FileNameDraftKind {
     CreateFile,
     CreateDirectory,
     Rename,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(in crate::app) struct GitRunningOperation {
-    pub(in crate::app) label: String,
-    pub(in crate::app) cancellable: bool,
 }

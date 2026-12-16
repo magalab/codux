@@ -35,17 +35,6 @@ impl SettingsService {
         self.update_string("language", next.to_string())
     }
 
-    pub fn toggle_developer_hud(&self) -> Result<SettingsSummary, String> {
-        let mut raw = self.raw_settings();
-        let current = raw
-            .get("developerHud")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        raw.insert("developerHud".to_string(), Value::Bool(!current));
-        self.save_raw_settings(&raw)?;
-        Ok(summary_from_raw(&raw))
-    }
-
     pub fn toggle_wsl_enabled(&self) -> Result<SettingsSummary, String> {
         let mut raw = self.raw_settings();
         let current = raw

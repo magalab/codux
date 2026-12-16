@@ -13,14 +13,12 @@ pub(in crate::app) struct ChildWindowUpdateEvent {
     pub(in crate::app) project_revision: u64,
     pub(in crate::app) worktree_revision: u64,
     pub(in crate::app) git_revision: u64,
-    pub(in crate::app) git_running_label: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::app) enum ChildWindowUpdateKind {
     Settings,
     Worktree,
-    Git,
 }
 
 static SETTINGS_UPDATE_EVENT: OnceLock<Mutex<SettingsUpdateEvent>> = OnceLock::new();
@@ -77,17 +75,6 @@ pub(in crate::app) fn publish_child_window_update(kind: ChildWindowUpdateKind) -
         ChildWindowUpdateKind::Worktree => {
             event.worktree_revision = event.worktree_revision.saturating_add(1)
         }
-        ChildWindowUpdateKind::Git => event.git_revision = event.git_revision.saturating_add(1),
     }
-    event.revision
-}
-
-pub(in crate::app) fn publish_child_window_git_operation(label: Option<String>) -> u64 {
-    let Ok(mut event) = child_window_update_event().lock() else {
-        return 0;
-    };
-    event.revision = event.revision.saturating_add(1);
-    event.git_revision = event.git_revision.saturating_add(1);
-    event.git_running_label = label;
     event.revision
 }

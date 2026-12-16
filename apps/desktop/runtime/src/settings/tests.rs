@@ -254,7 +254,6 @@ mod tests {
         assert_eq!(summary.git_refresh, "60");
         assert_eq!(summary.ai_refresh, "180");
         assert_eq!(summary.ai_background_refresh, "600");
-        assert_eq!(summary.developer_refresh, "3");
         assert_eq!(summary.statistics_mode, "includingCache");
         assert_eq!(
             summary.ai_global_prompt_chars,
@@ -370,10 +369,6 @@ mod tests {
             .cycle_ai_background_refresh()
             .expect("cycle ai background refresh");
         assert_eq!(ai_background.ai_background_refresh, "900");
-        let developer_refresh = SettingsService::new(support_dir.clone())
-            .cycle_developer_refresh()
-            .expect("cycle developer refresh");
-        assert_eq!(developer_refresh.developer_refresh, "5");
 
         let statistics = SettingsService::new(support_dir.clone())
             .cycle_statistics_mode()
@@ -391,14 +386,6 @@ mod tests {
         assert!(updated.contains("\"globalPrompt\": \"  Keep answers concise.  \""));
         assert!(updated.contains("\"gitCommitMessageStyleRules\": \"  Keep scope clear.  \""));
 
-        let update = SettingsService::new(support_dir.clone())
-            .toggle_update_enabled()
-            .expect("toggle update");
-        assert!(update.update_enabled);
-        let update = SettingsService::new(support_dir.clone())
-            .cycle_update_channel()
-            .expect("cycle update channel");
-        assert_eq!(update.update_channel, "beta");
         crate::config::flush_all_config_writes();
         let updated = fs::read_to_string(support_dir.join("settings.json")).expect("updated");
         let _updated: serde_json::Value = serde_json::from_str(&updated).expect("updated json");
@@ -448,87 +435,6 @@ mod tests {
                 .set_shortcut("unsupported.shortcut", "Cmd+P")
                 .is_err()
         );
-        fs::remove_dir_all(support_dir).ok();
-    }
-
-    #[test]
-    fn update_channel_keeps_managed_endpoint_in_sync() {
-        let support_dir = temp_dir("settings-update-channel");
-        let stable_endpoint = codux_runtime_core::release::github_release_url(
-            "/releases/latest/download/latest.json",
-        );
-        fs::write(
-            support_dir.join("settings.json"),
-            format!(
-                r#"
-            {{
-              "update": {{
-                "enabled": true,
-                "channel": "stable",
-                "endpoint": "{stable_endpoint}"
-              }}
-            }}
-            "#
-            ),
-        )
-        .expect("settings");
-
-        let service = SettingsService::new(support_dir.clone());
-        let summary = service
-            .set_update_channel("beta")
-            .expect("set beta channel");
-        assert_eq!(summary.update_channel, "beta");
-        crate::config::flush_all_config_writes();
-        let updated = fs::read_to_string(support_dir.join("settings.json")).expect("updated");
-        let beta_endpoint =
-            codux_runtime_core::release::github_raw_url("/updates/beta/latest.json");
-        assert!(updated.contains(&format!("\"endpoint\": \"{beta_endpoint}\"")));
-
-        let summary = service
-            .set_update_channel("stable")
-            .expect("set stable channel");
-        assert_eq!(summary.update_channel, "stable");
-        crate::config::flush_all_config_writes();
-        let updated = fs::read_to_string(support_dir.join("settings.json")).expect("updated");
-        let stable_manifest_endpoint =
-            codux_runtime_core::release::github_raw_url("/updates/stable/latest.json");
-        assert!(updated.contains(&format!("\"endpoint\": \"{stable_manifest_endpoint}\"")));
-
-        fs::remove_dir_all(support_dir).ok();
-    }
-
-    #[test]
-    fn update_channel_keeps_raw_endpoint_in_sync() {
-        let support_dir = temp_dir("settings-update-channel-raw");
-        let stable_endpoint =
-            codux_runtime_core::release::github_raw_url("/updates/stable/latest.json");
-        fs::write(
-            support_dir.join("settings.json"),
-            format!(
-                r#"
-            {{
-              "update": {{
-                "enabled": true,
-                "channel": "stable",
-                "endpoint": "{stable_endpoint}"
-              }}
-            }}
-            "#
-            ),
-        )
-        .expect("settings");
-
-        let service = SettingsService::new(support_dir.clone());
-        let summary = service
-            .set_update_channel("beta")
-            .expect("set beta channel");
-        assert_eq!(summary.update_channel, "beta");
-        crate::config::flush_all_config_writes();
-        let updated = fs::read_to_string(support_dir.join("settings.json")).expect("updated");
-        let beta_endpoint =
-            codux_runtime_core::release::github_raw_url("/updates/beta/latest.json");
-        assert!(updated.contains(&format!("\"endpoint\": \"{beta_endpoint}\"")));
-
         fs::remove_dir_all(support_dir).ok();
     }
 

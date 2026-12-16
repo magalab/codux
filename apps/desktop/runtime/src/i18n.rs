@@ -25,10 +25,6 @@ const I18N_SHARDS: &[(&str, &str)] = &[
         include_str!("../../runtime-assets/i18n/locales/common.json"),
     ),
     (
-        "locales/db.json",
-        include_str!("../../runtime-assets/i18n/locales/db.json"),
-    ),
-    (
         "locales/diagnostics.json",
         include_str!("../../runtime-assets/i18n/locales/diagnostics.json"),
     ),
@@ -61,10 +57,6 @@ const I18N_SHARDS: &[(&str, &str)] = &[
         include_str!("../../runtime-assets/i18n/locales/project.json"),
     ),
     (
-        "locales/rank.json",
-        include_str!("../../runtime-assets/i18n/locales/rank.json"),
-    ),
-    (
         "locales/remote.json",
         include_str!("../../runtime-assets/i18n/locales/remote.json"),
     ),
@@ -81,10 +73,6 @@ const I18N_SHARDS: &[(&str, &str)] = &[
         include_str!("../../runtime-assets/i18n/locales/sidebar.json"),
     ),
     (
-        "locales/sleep_prevention.json",
-        include_str!("../../runtime-assets/i18n/locales/sleep_prevention.json"),
-    ),
-    (
         "locales/ssh.json",
         include_str!("../../runtime-assets/i18n/locales/ssh.json"),
     ),
@@ -95,10 +83,6 @@ const I18N_SHARDS: &[(&str, &str)] = &[
     (
         "locales/startup.json",
         include_str!("../../runtime-assets/i18n/locales/startup.json"),
-    ),
-    (
-        "locales/task_memo.json",
-        include_str!("../../runtime-assets/i18n/locales/task_memo.json"),
     ),
     (
         "locales/terminal.json",

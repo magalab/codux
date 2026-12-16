@@ -5,7 +5,6 @@ fn summary_from_raw(raw: &Map<String, Value>) -> SettingsSummary {
         .and_then(|ai| ai.get("memory"))
         .and_then(Value::as_object);
     let remote = raw.get("remote").and_then(Value::as_object);
-    let update = raw.get("update").and_then(Value::as_object);
 
     SettingsSummary {
         language: string_value(raw, "language", defaults.language),
@@ -276,28 +275,10 @@ fn summary_from_raw(raw: &Map<String, Value>) -> SettingsSummary {
             .and_then(Value::as_array)
             .map(Vec::len)
             .unwrap_or(0),
-        update_enabled: update
-            .and_then(|update| update.get("enabled"))
-            .and_then(Value::as_bool)
-            .unwrap_or(defaults.update_enabled),
-        update_channel: update
-            .and_then(|update| update.get("channel"))
-            .and_then(Value::as_str)
-            .unwrap_or("stable")
-            .to_string(),
         wsl_enabled: raw
             .get("wslEnabled")
             .and_then(Value::as_bool)
             .unwrap_or(defaults.wsl_enabled),
-        developer_hud: raw
-            .get("developerHud")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
-        developer_refresh: raw
-            .get("developerRefresh")
-            .and_then(Value::as_str)
-            .map(|value| numeric_string(value, 3, 1, 86_400).to_string())
-            .unwrap_or(defaults.developer_refresh),
         custom_open_applications: raw
             .get("customOpenApplications")
             .and_then(Value::as_array)

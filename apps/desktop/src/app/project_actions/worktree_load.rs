@@ -39,16 +39,13 @@ impl CoduxApp {
                             (directory_path, children)
                         })
                         .collect::<HashMap<_, _>>();
-                    let (git, mut git_review) =
-                        runtime_service.stored_project_git_state(&worktree_path, None);
-                    super::git_actions::merge_git_review_status_files(&mut git_review, &git);
+                    let git = runtime_service.reload_project_git(&worktree_path);
                     WorktreeSidebarLoad {
                         generation,
                         scope_key,
                         files,
                         file_tree_children,
                         git,
-                        git_review,
                     }
                 },
             )
@@ -98,30 +95,11 @@ impl CoduxApp {
         };
         let git_state = super::app_state::GitPanelState {
             git: load.git.clone(),
-            git_review: load.git_review.clone(),
-            selected_git_file: None,
-            selected_git_files: HashSet::new(),
-            selected_git_branch: load
-                .git
-                .branches
-                .iter()
-                .find(|branch| branch.is_current)
-                .or_else(|| load.git.branches.first())
-                .map(|branch| branch.name.clone()),
-            git_expanded_sections: HashSet::from(["changed".to_string(), "untracked".to_string()]),
-            git_expanded_dirs: HashSet::new(),
-            git_tree_children: HashMap::new(),
-            git_diff_preview: "select a changed file to preview its diff".to_string(),
-            git_review_content: None,
         };
         self.clear_current_worktree_ui_state();
         self.apply_current_file_panel_state(file_state);
         let worktree_git_changed = self.apply_current_git_panel_state(git_state);
-        if self.workspace_view == WorkspaceView::Review {
-            self.ensure_selected_git_review_file_loaded_async(cx);
-        }
         self.invalidate_file_panel(cx);
-        self.invalidate_git_panel(cx);
         self.invalidate_status_bar(cx);
         if worktree_git_changed {
             self.invalidate_task_column(cx);

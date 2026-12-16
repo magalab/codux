@@ -12,10 +12,6 @@ pub fn hook_config_status_in(wrapper_dir: &Path) -> AIRuntimeHookConfigStatus {
         codex: AIRuntimeToolHookConfigStatus::default(),
         claude: AIRuntimeToolHookConfigStatus::default(),
         opencode,
-        mimo: AIRuntimeToolHookConfigStatus::default(),
-        kiro: AIRuntimeToolHookConfigStatus::default(),
-        codewhale: AIRuntimeToolHookConfigStatus::default(),
-        kimi: AIRuntimeToolHookConfigStatus::default(),
     }
 }
 

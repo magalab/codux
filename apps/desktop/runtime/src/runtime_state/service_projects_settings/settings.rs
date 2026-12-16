@@ -141,28 +141,12 @@ impl RuntimeService {
         })
     }
 
-    pub fn toggle_developer_hud(&self) -> Result<SettingsSummary, String> {
-        self.update_settings_with_side_effects(|settings| settings.toggle_developer_hud())
-    }
-
     pub fn toggle_wsl_enabled(&self) -> Result<SettingsSummary, String> {
         self.update_settings_with_side_effects(|settings| settings.toggle_wsl_enabled())
     }
 
-    pub fn cycle_developer_refresh(&self) -> Result<SettingsSummary, String> {
-        self.update_settings_with_side_effects(|settings| settings.cycle_developer_refresh())
-    }
-
-    pub fn set_developer_refresh(&self, seconds: &str) -> Result<SettingsSummary, String> {
-        self.update_settings_with_side_effects(|settings| settings.set_developer_refresh(seconds))
-    }
-
     pub fn toggle_memory_enabled(&self) -> Result<SettingsSummary, String> {
         self.update_settings_with_side_effects(|settings| settings.toggle_memory_enabled())
-    }
-
-    pub fn toggle_update_enabled(&self) -> Result<SettingsSummary, String> {
-        self.update_settings_with_side_effects(|settings| settings.toggle_update_enabled())
     }
 
     pub fn cycle_statistics_mode(&self) -> Result<SettingsSummary, String> {
@@ -201,14 +185,6 @@ impl RuntimeService {
         self.update_settings_with_side_effects(|settings| {
             settings.set_ai_background_refresh(seconds)
         })
-    }
-
-    pub fn cycle_update_channel(&self) -> Result<SettingsSummary, String> {
-        self.update_settings_with_side_effects(|settings| settings.cycle_update_channel())
-    }
-
-    pub fn set_update_channel(&self, channel: &str) -> Result<SettingsSummary, String> {
-        self.update_settings_with_side_effects(|settings| settings.set_update_channel(channel))
     }
 
     pub fn toggle_ai_provider(&self, provider_id: &str) -> Result<SettingsSummary, String> {

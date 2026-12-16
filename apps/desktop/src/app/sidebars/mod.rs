@@ -2,7 +2,6 @@ use super::*;
 
 mod ai;
 mod files;
-mod git;
 
 use ai::ai_stats_sidebar;
 pub(in crate::app) use files::{
@@ -10,22 +9,15 @@ pub(in crate::app) use files::{
     file_tree_rows,
 };
 pub(in crate::app) use files::{FileTreeRow, file_section};
-pub(in crate::app) use git::{GitSectionInput, git_section};
 
 pub(in crate::app) use files::{
     current_directory_suffix, file_directory_option, parent_relative_directory,
-};
-pub(in crate::app) use git::{
-    GitFilesPanelView, GitHistoryPanelView, GitReviewDerivedRows, GitSidebarLabels,
-    build_git_review_derived_rows, git_clone_window_workspace, git_credentials_window_workspace,
-    git_diff_window_workspace, git_review_file_list, git_review_workspace,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum AssistantPanel {
     AIStats,
     FileManager,
-    Git,
 }
 
 #[derive(Clone, PartialEq)]
@@ -89,83 +81,6 @@ impl CoduxApp {
             language: self.state.settings.language.clone(),
             stats_fingerprint: ai_history_stats_fingerprint(&self.state.ai_history_stats),
             refreshing: self.ai_history_refreshing,
-        }
-    }
-}
-
-#[derive(Clone, PartialEq)]
-pub(in crate::app) struct GitSidebarSnapshot {
-    git_fingerprint: u64,
-    interaction_fingerprint: u64,
-}
-
-pub(in crate::app) struct GitSidebarView {
-    app_entity: gpui::Entity<CoduxApp>,
-    snapshot: GitSidebarSnapshot,
-}
-
-impl GitSidebarView {
-    fn set_snapshot(&mut self, snapshot: GitSidebarSnapshot, cx: &mut Context<Self>) {
-        if self.snapshot == snapshot {
-            return;
-        }
-        self.snapshot = snapshot;
-        cx.notify();
-    }
-}
-
-impl Render for GitSidebarView {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let app_entity = self.app_entity.clone();
-        app_entity.update(cx, |app, cx| {
-            let files_panel_view = app.git_files_panel_view(cx);
-            let history_panel_view = app.git_history_panel_view(cx);
-            git_section(
-                GitSectionInput {
-                    git: &app.state.git,
-                    default_push_remote: app
-                        .state
-                        .selected_project
-                        .as_ref()
-                        .and_then(|project| project.git_default_push_remote_name.as_deref()),
-                    language: &app.state.settings.language,
-                    running_operation: app.git_running_operation.as_ref(),
-                    commit_message: &app.git_commit_message,
-                    commit_message_revision: app.git_commit_message_revision,
-                    files_panel_view,
-                    history_panel_view,
-                },
-                window,
-                cx,
-            )
-            .into_any_element()
-        })
-    }
-}
-
-impl CoduxApp {
-    pub(in crate::app) fn git_sidebar_view(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) -> gpui::Entity<GitSidebarView> {
-        let snapshot = self.git_sidebar_snapshot();
-        if let Some(view) = &self.git_sidebar_view {
-            view.update(cx, |view, cx| view.set_snapshot(snapshot, cx));
-            return view.clone();
-        }
-        let app_entity = cx.entity();
-        let view = cx.new(|_| GitSidebarView {
-            app_entity,
-            snapshot,
-        });
-        self.git_sidebar_view = Some(view.clone());
-        view
-    }
-
-    fn git_sidebar_snapshot(&self) -> GitSidebarSnapshot {
-        GitSidebarSnapshot {
-            git_fingerprint: git_fingerprint(&self.state.git),
-            interaction_fingerprint: git_interaction_fingerprint(self),
         }
     }
 }
@@ -245,110 +160,10 @@ fn rank_row_fingerprints(
         .collect()
 }
 
-fn git_fingerprint(git: &GitSummary) -> u64 {
-    combine_sidebar_hashes(&[
-        hash_sidebar_value(&(
-            git.branch.clone(),
-            git.upstream.clone(),
-            git.ahead,
-            git.behind,
-            git.head_pushed,
-            git.staged,
-            git.unstaged,
-            git.untracked,
-            git.is_repository,
-            git.error.clone(),
-        )),
-        hash_sidebar_value(
-            &git.changed_files
-                .iter()
-                .map(git_file_status_fingerprint)
-                .collect::<Vec<_>>(),
-        ),
-        hash_sidebar_value(
-            &git.branches
-                .iter()
-                .map(|branch| (branch.name.clone(), branch.is_current))
-                .collect::<Vec<_>>(),
-        ),
-        hash_sidebar_value(&git.remote_branches),
-        hash_sidebar_value(
-            &git.remotes
-                .iter()
-                .map(|remote| (remote.name.clone(), remote.url.clone()))
-                .collect::<Vec<_>>(),
-        ),
-        hash_sidebar_value(
-            &git.commits
-                .iter()
-                .map(|commit| {
-                    (
-                        commit.hash.clone(),
-                        commit.title.clone(),
-                        commit.relative_time.clone(),
-                        commit.decorations.clone(),
-                        commit.graph_prefix.clone(),
-                        commit.author.clone(),
-                    )
-                })
-                .collect::<Vec<_>>(),
-        ),
-    ])
-}
-
-fn git_file_status_fingerprint(status: &GitFileStatus) -> (String, String, String) {
-    (
-        status.path.clone(),
-        status.index_status.clone(),
-        status.worktree_status.clone(),
-    )
-}
-
 fn sorted_strings(values: &HashSet<String>) -> Vec<String> {
     let mut values = values.iter().cloned().collect::<Vec<_>>();
     values.sort();
     values
-}
-
-fn git_interaction_fingerprint(app: &CoduxApp) -> u64 {
-    let mut tree_children = app
-        .git_tree_children
-        .iter()
-        .map(|(path, entries)| {
-            (
-                path.clone(),
-                entries
-                    .iter()
-                    .map(git_file_status_fingerprint)
-                    .collect::<Vec<_>>(),
-            )
-        })
-        .collect::<Vec<_>>();
-    tree_children.sort_by(|left, right| left.0.cmp(&right.0));
-
-    combine_sidebar_hashes(&[
-        hash_sidebar_value(&sorted_strings(&app.git_expanded_sections)),
-        hash_sidebar_value(&sorted_strings(&app.git_expanded_dirs)),
-        hash_sidebar_value(&tree_children),
-        hash_sidebar_value(&(
-            app.selected_git_file.clone(),
-            sorted_strings(&app.selected_git_files),
-            app.selected_git_branch.clone(),
-            app.state
-                .selected_project
-                .as_ref()
-                .and_then(|project| project.git_default_push_remote_name.clone()),
-            app.git_clone_remote_url.clone(),
-            app.state.settings.language.clone(),
-        )),
-        hash_sidebar_value(&(
-            app.git_running_operation
-                .as_ref()
-                .map(|operation| (operation.label.clone(), operation.cancellable)),
-            app.git_commit_message.clone(),
-            app.git_commit_message_revision,
-        )),
-    ])
 }
 
 impl CoduxApp {

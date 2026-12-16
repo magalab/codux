@@ -44,7 +44,6 @@ impl Render for WorkspaceToolbarView {
 pub(in crate::app) struct WorkspaceBodyView {
     app_entity: gpui::Entity<CoduxApp>,
     pub(in crate::app) terminal_workspace_view: Option<gpui::Entity<TerminalWorkspaceView>>,
-    pub(in crate::app) review_workspace_view: Option<gpui::Entity<ReviewWorkspaceView>>,
     pub(in crate::app) stats_workspace_view: Option<gpui::Entity<StatsWorkspaceView>>,
 }
 
@@ -53,7 +52,6 @@ impl WorkspaceBodyView {
         Self {
             app_entity,
             terminal_workspace_view: None,
-            review_workspace_view: None,
             stats_workspace_view: None,
         }
     }
@@ -68,7 +66,6 @@ impl Render for WorkspaceBodyView {
                     view.update(app_cx, |view, cx| view.set_render_visible(false, cx));
                 }
                 self.terminal_workspace_view = None;
-                self.review_workspace_view = None;
                 self.stats_workspace_view = None;
                 return app
                     .empty_project_workspace(window, app_cx)
@@ -87,20 +84,6 @@ impl Render for WorkspaceBodyView {
                     view
                 };
                 return workspace_body_any_view(terminal_view).into_any_element();
-            } else if app.workspace_view == WorkspaceView::Review {
-                if let Some(view) = &self.terminal_workspace_view {
-                    view.update(app_cx, |view, cx| view.set_render_visible(false, cx));
-                }
-                let snapshot = app.review_workspace_snapshot();
-                let review_view = if let Some(view) = &self.review_workspace_view {
-                    view.clone()
-                } else {
-                    let view =
-                        app_cx.new(|_| ReviewWorkspaceView::new(app_entity.clone(), snapshot));
-                    self.review_workspace_view = Some(view.clone());
-                    view
-                };
-                workspace_body_any_view(review_view).into_any_element()
             } else if app.workspace_view == WorkspaceView::Stats {
                 if let Some(view) = &self.terminal_workspace_view {
                     view.update(app_cx, |view, cx| view.set_render_visible(false, cx));
@@ -155,7 +138,7 @@ impl WorkspaceAssistantView {
 impl Render for WorkspaceAssistantView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let snapshot = self.snapshot.clone();
-        let app_entity = self.app_entity.clone();
+        let _app_entity = self.app_entity.clone();
         div().when_some(snapshot.panel, |this, panel| {
             this.when(assistant_panel_available(panel, &snapshot), |this| {
                 this.flex()
@@ -184,9 +167,6 @@ impl Render for WorkspaceAssistantView {
                                         .min_h_0(),
                                 )
                                 .into_any_element()
-                        }),
-                        AssistantPanel::Git => app_entity.update(cx, |app, cx| {
-                            gpui::AnyView::from(app.git_sidebar_view(cx)).into_any_element()
                         }),
                     })
             })
@@ -238,7 +218,6 @@ pub(in crate::app) fn workspace_view_hash<T: std::hash::Hash + ?Sized>(value: &T
 fn workspace_view_key(view: WorkspaceView) -> &'static str {
     match view {
         WorkspaceView::Terminal => "terminal",
-        WorkspaceView::Review => "review",
         WorkspaceView::Stats => "stats",
     }
 }
@@ -247,7 +226,6 @@ fn assistant_panel_key(panel: Option<AssistantPanel>) -> &'static str {
     match panel {
         Some(AssistantPanel::AIStats) => "ai_stats",
         Some(AssistantPanel::FileManager) => "file_manager",
-        Some(AssistantPanel::Git) => "git",
         None => "none",
     }
 }

@@ -85,7 +85,6 @@ pub struct RuntimeService {
     git_cancels: Arc<Mutex<HashMap<String, git::GitCancelToken>>>,
     remote_host: Arc<RemoteHostRuntime>,
     remote_controllers: Arc<crate::remote::RemoteControllerManager>,
-    wsl_runtimes: Arc<crate::wsl::WslRuntimeManager>,
 }
 
 #[derive(Default)]
@@ -108,7 +107,6 @@ impl RuntimeService {
 
     pub fn set_terminal_query_colors(&self, colors: codux_terminal_core::TerminalQueryColors) {
         self.remote_host.terminal_manager().set_query_colors(colors);
-        self.wsl_runtimes.set_terminal_query_colors(colors);
     }
 }
 

@@ -54,32 +54,13 @@ pub struct AppSettings {
     #[serde(default = "default_window_opacity")]
     pub window_opacity: String,
     #[serde(default)]
-    pub notification_channels: HashMap<String, NotificationChannelSettings>,
-    #[serde(default)]
     pub shortcuts: HashMap<String, String>,
-    #[serde(default)]
-    pub update: UpdateSettings,
     #[serde(default)]
     pub remote: RemoteSettings,
     #[serde(default = "default_true")]
     pub wsl_enabled: bool,
     #[serde(default)]
-    pub developer_hud: bool,
-    #[serde(default = "default_developer_refresh")]
-    pub developer_refresh: String,
-    #[serde(default)]
     pub custom_open_applications: Vec<crate::project_open::CustomOpenApplication>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpdateSettings {
-    #[serde(default)]
-    pub enabled: bool,
-    #[serde(default)]
-    pub channel: String,
-    #[serde(default)]
-    pub endpoint: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

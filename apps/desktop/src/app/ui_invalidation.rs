@@ -71,12 +71,6 @@ impl CoduxApp {
                     {
                         view.update(cx, |_view, cx| cx.notify());
                     }
-                } else if self.workspace_view == WorkspaceView::Review {
-                    if !self.update_review_workspace_view(cx)
-                        && let Some(view) = &self.workspace_body_view
-                    {
-                        view.update(cx, |_view, cx| cx.notify());
-                    }
                 } else if self.workspace_view == WorkspaceView::Stats {
                     if !self.update_stats_workspace_view(cx)
                         && let Some(view) = &self.workspace_body_view
@@ -111,15 +105,6 @@ impl CoduxApp {
             }
             UiRegion::GitSidebar => {
                 self.record_ui_performance_event("invalidate", region.label());
-                if self.git_sidebar_view.is_some() {
-                    let _ = self.git_sidebar_view(cx);
-                }
-                if self.git_files_panel_view.is_some() {
-                    let _ = self.git_files_panel_view(cx);
-                }
-                if self.git_history_panel_view.is_some() {
-                    let _ = self.git_history_panel_view(cx);
-                }
             }
         }
     }
@@ -236,22 +221,6 @@ impl CoduxApp {
         );
     }
 
-    pub(in crate::app) fn invalidate_git_panel(&mut self, cx: &mut Context<Self>) {
-        if self.window_mode != AppWindowMode::Main {
-            self.invalidate_ui_region(cx, UiRegion::Root);
-            return;
-        }
-        self.invalidate_ui(
-            cx,
-            [
-                UiRegion::WorkspaceAssistant,
-                UiRegion::GitSidebar,
-                UiRegion::WorkspaceBody,
-                UiRegion::StatusBar,
-            ],
-        );
-    }
-
     pub(in crate::app) fn invalidate_memory_panel(&mut self, cx: &mut Context<Self>) {
         if self.window_mode != AppWindowMode::Main {
             self.invalidate_ui_region(cx, UiRegion::Root);
@@ -307,36 +276,9 @@ impl CoduxApp {
         self.record_ui_performance_event("state_clear", state);
     }
 
-    pub(in crate::app) fn record_ui_performance_dynamic_event(&mut self, kind: &str, name: &str) {
-        if !self.state.settings.developer_hud {
-            return;
-        }
-        self.record_ui_performance_label(format!("{kind}.{name}"));
-    }
+    pub(in crate::app) fn record_ui_performance_dynamic_event(&mut self, _kind: &str, _name: &str) {}
 
-    fn record_ui_performance_event(&mut self, kind: &'static str, name: &'static str) {
-        if !self.state.settings.developer_hud {
-            return;
-        }
-        self.record_ui_performance_label(format!("{kind}.{name}"));
-    }
-
-    fn record_ui_performance_label(&mut self, label: String) {
-        let now = app_now_seconds();
-        *self.ui_performance_counts.entry(label).or_insert(0) += 1;
-        if now - self.ui_performance_last_report_at < 5.0 {
-            return;
-        }
-        self.ui_performance_last_report_at = now;
-        let mut counts = self
-            .ui_performance_counts
-            .iter()
-            .map(|(region, count)| format!("{region}={count}"))
-            .collect::<Vec<_>>();
-        counts.sort();
-        self.runtime_trace("performance-ui", &format!("events {}", counts.join(" ")));
-        self.ui_performance_counts.clear();
-    }
+    fn record_ui_performance_event(&mut self, _kind: &'static str, _name: &'static str) {}
 }
 
 impl UiRegion {

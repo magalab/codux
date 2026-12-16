@@ -25,15 +25,7 @@ pub(super) fn language_options(language: &str) -> Vec<(String, SharedString)> {
             settings_text(language, "settings.language.follow_system", "Follow System"),
         ),
         ("simplifiedChinese", "简体中文".to_string()),
-        ("traditionalChinese", "繁體中文".to_string()),
         ("english", "English".to_string()),
-        ("japanese", "日本語".to_string()),
-        ("korean", "한국어".to_string()),
-        ("french", "Français".to_string()),
-        ("german", "Deutsch".to_string()),
-        ("spanish", "Español".to_string()),
-        ("portugueseBrazil", "Português (Brasil)".to_string()),
-        ("russian", "Русский".to_string()),
     ]
     .into_iter()
     .map(|(value, label)| (value.to_string(), SharedString::from(label)))

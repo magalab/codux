@@ -37,14 +37,6 @@ impl CoduxApp {
             .device_list
             .first()
             .map(|device| device.id.clone());
-        let selected_git_branch = state
-            .git
-            .branches
-            .iter()
-            .find(|branch| branch.is_current)
-            .or_else(|| state.git.branches.first())
-            .map(|branch| branch.name.clone());
-        let git_review = app_git_review(&state);
         let project_open_applications = Vec::new();
 
         Self {
@@ -85,8 +77,6 @@ impl CoduxApp {
 
             settings_window: None,
             about_window: None,
-            git_clone_window: None,
-            git_credentials_window: None,
             memory_manager_window: None,
 
             file_picker_window: None,
@@ -116,39 +106,10 @@ impl CoduxApp {
             file_panel_refreshing: false,
             file_mutation_generation: 0,
             selected_project_path_available: true,
-            selected_git_file: None,
-            selected_git_branch,
-            git_review,
-            git_expanded_sections: HashSet::from(["changed".to_string(), "untracked".to_string()]),
-            git_expanded_dirs: HashSet::new(),
-            git_tree_children: HashMap::new(),
-            git_files_scroll_handle: VirtualListScrollHandle::new(),
-            git_review_code_scroll_handle: ScrollHandle::new(),
-            selected_git_files: HashSet::new(),
-            git_diff_preview: "select a changed file to preview its diff".to_string(),
-            git_diff_window_path: None,
-            git_diff_window_content: String::new(),
-            git_diff_window_error: None,
-            git_review_content: None,
-            git_review_derived_rows: None,
-            git_review_refreshing: false,
-            git_clone_remote_url: String::new(),
-            git_running_operation: None,
-            git_credential_project_id: None,
-            git_credential_project_name: String::new(),
-            git_credential_project_path: String::new(),
-            git_credential_remote_url: String::new(),
-            git_credential_username: String::new(),
-            git_credential_password_or_token: String::new(),
-            git_credential_error: None,
-            git_credential_retrying: false,
-            git_commit_message: String::new(),
-            git_commit_message_revision: 0,
 
             project_scroll_handle: UniformListScrollHandle::new(),
             task_scroll_handle: UniformListScrollHandle::new(),
             session_scroll_handle: UniformListScrollHandle::new(),
-            git_history_scroll_handle: VirtualListScrollHandle::new(),
 
             settings_seen_revision: current_settings_update_event().revision,
             child_window_update_seen_revision: current_child_window_update_event().revision,
@@ -230,9 +191,6 @@ impl CoduxApp {
             workspace_body_view: None,
             workspace_assistant_view: None,
             ai_stats_sidebar_view: None,
-            git_sidebar_view: None,
-            git_files_panel_view: None,
-            git_history_panel_view: None,
             status_bar_view: None,
             appearance_vibrancy_slider: None,
             _appearance_slider_subscriptions: Vec::new(),
@@ -247,11 +205,6 @@ impl CoduxApp {
             project_editor_runtime_target: ProjectRuntimeTarget::Local,
             project_editor_environment_variables: Vec::new(),
             project_editor_next_environment_variable_id: 1,
-            wsl_distribution_catalog: None,
-            wsl_distribution_catalog_loading: false,
-            wsl_selected_distribution: String::new(),
-            wsl_install_progress: None,
-            wsl_runtime_error: None,
             project_editor_browse_busy: false,
             project_editor_browse_path: String::new(),
             project_editor_browse_parent: None,
@@ -270,8 +223,6 @@ impl CoduxApp {
             worktree_creator_loading: false,
             worktree_creator_submitting: false,
             tooltip_state: CoduxTooltipState::default(),
-            ui_performance_counts: HashMap::new(),
-            ui_performance_last_report_at: 0.0,
         }
     }
 
@@ -369,8 +320,6 @@ impl CoduxApp {
         match slot {
             AuxiliaryWindowSlot::Settings => &mut self.settings_window,
             AuxiliaryWindowSlot::About => &mut self.about_window,
-            AuxiliaryWindowSlot::GitClone => &mut self.git_clone_window,
-            AuxiliaryWindowSlot::GitCredentials => &mut self.git_credentials_window,
             AuxiliaryWindowSlot::ProjectEditor => &mut self.project_editor_window,
             AuxiliaryWindowSlot::WorktreeCreator => &mut self.worktree_creator_window,
             AuxiliaryWindowSlot::FilePicker => &mut self.file_picker_window,
@@ -530,8 +479,6 @@ impl CoduxApp {
         for handle in [
             &mut self.settings_window,
             &mut self.about_window,
-            &mut self.git_clone_window,
-            &mut self.git_credentials_window,
             &mut self.memory_manager_window,
             &mut self.project_editor_window,
             &mut self.worktree_creator_window,
@@ -551,8 +498,6 @@ impl CoduxApp {
         let handles = [
             &mut self.settings_window,
             &mut self.about_window,
-            &mut self.git_clone_window,
-            &mut self.git_credentials_window,
             &mut self.memory_manager_window,
             &mut self.project_editor_window,
             &mut self.worktree_creator_window,

@@ -18,64 +18,6 @@ impl Render for CoduxApp {
                 .into_any_element();
         }
 
-        if self.window_mode == AppWindowMode::GitDiff {
-            let root = div()
-                .size_full()
-                .text_color(cx.theme().foreground)
-                .bg(cx.theme().background)
-                .on_key_down(cx.listener(Self::on_key_down))
-                .child(git_diff_window_workspace(
-                    self.git_diff_window_path.as_deref(),
-                    &self.git_diff_window_content,
-                    self.git_diff_window_error.as_deref(),
-                    self.git_review_derived_rows.as_ref(),
-                    self.git_review_code_scroll_handle.clone(),
-                    &self.state.settings.language,
-                    cx,
-                ))
-                .child(self.codux_tooltip_layer(cx));
-            return self
-                .register_child_window_actions(root, cx)
-                .into_any_element();
-        }
-
-        if self.window_mode == AppWindowMode::GitClone {
-            let root = div()
-                .size_full()
-                .text_color(cx.theme().foreground)
-                .bg(cx.theme().background)
-                .on_key_down(cx.listener(Self::on_key_down))
-                .child(git_clone_window_workspace(
-                    &self.git_clone_remote_url,
-                    self.git_running_operation.as_ref(),
-                    &self.state.settings.language,
-                    window,
-                    cx,
-                ))
-                .child(self.codux_tooltip_layer(cx));
-            return self
-                .register_child_window_actions(root, cx)
-                .into_any_element();
-        }
-
-        if self.window_mode == AppWindowMode::GitCredentials {
-            let root = div()
-                .size_full()
-                .text_color(cx.theme().foreground)
-                .bg(cx.theme().background)
-                .on_key_down(cx.listener(Self::on_key_down))
-                .child(git_credentials_window_workspace(
-                    self,
-                    &self.state.settings.language,
-                    window,
-                    cx,
-                ))
-                .child(self.codux_tooltip_layer(cx));
-            return self
-                .register_child_window_actions(root, cx)
-                .into_any_element();
-        }
-
         if self.window_mode == AppWindowMode::Settings {
             let root = div()
                 .size_full()

@@ -104,55 +104,35 @@ impl CoduxApp {
     }
 
     fn refresh_git_panel_state_async_impl(&mut self, quiet: bool, cx: &mut Context<Self>) {
-        if self.git_review_refreshing {
-            return;
-        }
         let Some(project_path) = self.selected_worktree_path() else {
             return;
         };
         let Some(scope_key) = current_worktree_scope_key(&self.state) else {
             return;
         };
-        let base_branch = self.git_review.base_branch.clone();
         let runtime_service = self.runtime_service.clone();
         let generation = self.project_switch_generation;
-        self.git_review_refreshing = true;
-        self.invalidate_git_panel(cx);
         cx.spawn(async move |this: gpui::WeakEntity<Self>, cx| {
             let result = codux_runtime::async_runtime::run_limited_blocking_with_priority(
                 codux_runtime::async_runtime::BLOCKING_PRIORITY_FOREGROUND + generation,
                 move || {
-                    let (git, mut git_review) = runtime_service
-                        .reload_project_git_state(&project_path, base_branch.as_deref());
-                    super::git_actions::merge_git_review_status_files(&mut git_review, &git);
-                    (scope_key, generation, git, git_review)
+                    let git = runtime_service.reload_project_git(&project_path);
+                    (scope_key, generation, git)
                 },
             )
             .await
             .ok();
             let _ = this.update(cx, |app, cx| {
-                let Some((scope_key, generation, git, git_review)) = result else {
-                    if app.project_switch_generation == generation {
-                        app.git_review_refreshing = false;
-                    }
-                    app.invalidate_git_panel(cx);
+                let Some((scope_key, generation, git)) = result else {
                     return;
                 };
                 if app.project_switch_generation != generation
                     || current_worktree_scope_key(&app.state).as_ref() != Some(&scope_key)
                 {
-                    if app.project_switch_generation == generation {
-                        app.git_review_refreshing = false;
-                    }
-                    app.invalidate_git_panel(cx);
                     return;
                 }
                 app.state.git = git;
-                app.git_review = git_review;
                 let worktree_git_changed = app.sync_current_worktree_git_summary_from_current_git();
-                app.git_review_refreshing = false;
-                app.normalize_selected_git_file();
-                app.normalize_selected_git_branch();
                 if !quiet {
                     app.status_message = format!(
                         "git status reloaded: {} changed, {} staged, {} unstaged, {} untracked",
@@ -162,20 +142,6 @@ impl CoduxApp {
                         app.state.git.untracked
                     );
                 }
-                app.runtime_trace(
-                    "git",
-                    &format!(
-                        "manual_reload done changed={} staged={} unstaged={} untracked={}",
-                        app.state.git.changed_files.len(),
-                        app.state.git.staged,
-                        app.state.git.unstaged,
-                        app.state.git.untracked
-                    ),
-                );
-                if app.workspace_view == WorkspaceView::Review {
-                    app.ensure_selected_git_review_file_loaded_async(cx);
-                }
-                app.invalidate_git_panel(cx);
                 app.invalidate_status_bar(cx);
                 if worktree_git_changed {
                     app.invalidate_task_column(cx);

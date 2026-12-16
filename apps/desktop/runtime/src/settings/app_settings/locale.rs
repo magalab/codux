@@ -2,20 +2,19 @@ use super::types::AppSettings;
 
 pub fn locale_from_language_setting(language: &str) -> String {
     match language {
-        "english" => "en",
-        "simplifiedChinese" | "zh-CN" | "zh_CN" | "zh-Hans" | "zh-Hans-CN" | "zh_Hans_CN" => {
-            "zh-Hans"
-        }
-        "traditionalChinese" | "zh-TW" | "zh_TW" | "zh-Hant" | "zh-Hant-TW" | "zh_Hant_TW" => {
-            "zh-Hant"
-        }
-        "japanese" => "ja",
-        "korean" => "ko",
-        "french" => "fr",
-        "german" => "de",
-        "spanish" => "es",
-        "portugueseBrazil" => "pt-BR",
-        "russian" => "ru",
+        "english" | "en" | "en-US" | "en_US" => "en",
+        "simplifiedChinese"
+        | "traditionalChinese"
+        | "zh-CN"
+        | "zh_CN"
+        | "zh-Hans"
+        | "zh-Hans-CN"
+        | "zh_Hans_CN"
+        | "zh-TW"
+        | "zh_TW"
+        | "zh-Hant"
+        | "zh-Hant-TW"
+        | "zh_Hant_TW" => "zh-Hans",
         _ => locale_from_system_setting(),
     }
     .to_string()
@@ -42,38 +41,8 @@ fn locale_from_system_setting() -> &'static str {
 
 fn locale_from_system_locale(locale: &str) -> &'static str {
     let normalized = locale.replace('_', "-").to_lowercase();
-    if normalized.starts_with("zh-tw")
-        || normalized.starts_with("zh-hk")
-        || normalized.starts_with("zh-mo")
-    {
-        return "zh-Hant";
-    }
     if normalized.starts_with("zh") {
         return "zh-Hans";
-    }
-    if normalized.starts_with("ja") {
-        return "ja";
-    }
-    if normalized.starts_with("ko") {
-        return "ko";
-    }
-    if normalized.starts_with("fr") {
-        return "fr";
-    }
-    if normalized.starts_with("de") {
-        return "de";
-    }
-    if normalized.starts_with("es") {
-        return "es";
-    }
-    if normalized.starts_with("pt-br") {
-        return "pt-BR";
-    }
-    if normalized.starts_with("ru") {
-        return "ru";
-    }
-    if normalized.starts_with("en") {
-        return "en";
     }
     "en"
 }
@@ -238,19 +207,14 @@ mod tests {
     #[test]
     fn explicit_language_settings_map_to_supported_locales() {
         assert_eq!(locale_from_language_setting("simplifiedChinese"), "zh-Hans");
-        assert_eq!(
-            locale_from_language_setting("traditionalChinese"),
-            "zh-Hant"
-        );
-        assert_eq!(locale_from_language_setting("portugueseBrazil"), "pt-BR");
+        assert_eq!(locale_from_language_setting("english"), "en");
     }
 
     #[test]
     fn system_locale_mapping_matches_frontend_locale_mapping() {
         assert_eq!(locale_from_system_locale("zh_CN"), "zh-Hans");
         assert_eq!(locale_from_system_locale("zh-Hans-CN"), "zh-Hans");
-        assert_eq!(locale_from_system_locale("zh_TW"), "zh-Hant");
-        assert_eq!(locale_from_system_locale("pt_BR"), "pt-BR");
+        assert_eq!(locale_from_system_locale("zh_TW"), "zh-Hans");
         assert_eq!(locale_from_system_locale("en_US"), "en");
     }
 }

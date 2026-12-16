@@ -60,29 +60,11 @@ pub(super) fn sanitize_settings(mut settings: AppSettings) -> AppSettings {
             .cached_devices
             .retain(|device| device.host_id.trim().is_empty() || device.host_id == host_id);
     }
-    if settings.developer_refresh.trim().is_empty() {
-        settings.developer_refresh = default_developer_refresh();
-    }
-    settings
-        .notification_channels
-        .retain(|id, _| !id.trim().is_empty());
     settings.shortcuts.retain(|id, value| {
         let id = id.trim();
         let value = value.trim();
         !id.is_empty() && !value.is_empty()
     });
-    settings.update.channel = match settings.update.channel.trim() {
-        "beta" => "beta".to_string(),
-        "nightly" => "nightly".to_string(),
-        _ => "stable".to_string(),
-    };
-    settings.update.endpoint = settings.update.endpoint.trim().to_string();
-    if settings.update.enabled
-        && (settings.update.endpoint.is_empty()
-            || is_managed_update_endpoint(&settings.update.endpoint))
-    {
-        settings.update.endpoint = update_endpoint_for_channel(&settings.update.channel);
-    }
     settings
 }
 

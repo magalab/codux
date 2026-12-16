@@ -70,62 +70,6 @@ impl RuntimeService {
         let hosted_runtime_events = Arc::new(Mutex::new(VecDeque::new()));
         let hosted_terminal_layout_generation =
             Arc::new(std::sync::atomic::AtomicU64::new(0));
-        let wsl_runtimes = {
-            let support_dir = support_dir.clone();
-            let events = Arc::clone(&hosted_runtime_events);
-            let generation = Arc::clone(&hosted_terminal_layout_generation);
-            crate::wsl::WslRuntimeManager::with_event_sink(Arc::new(move |event| {
-                let (project_id, project_path) = match event {
-                    crate::wsl::WslRuntimeEvent::AgentWorktreeCreated(created) => {
-                        let layout_key = crate::terminal_layout::terminal_layout_storage_key(
-                            &created.project_id,
-                            &created.worktree_id,
-                        );
-                        if let Err(error) = TerminalLayoutService::new(support_dir.clone())
-                            .ensure_terminal(&layout_key, &created.terminal_id, &created.title)
-                        {
-                            crate::runtime_trace::runtime_trace(
-                                "agent-worktree",
-                                &format!("failed to persist WSL terminal layout: {error}"),
-                            );
-                            return;
-                        }
-                        (created.project_id, created.project_path)
-                    }
-                    crate::wsl::WslRuntimeEvent::AgentWorktreeChanged(changed) => {
-                        if changed.removed {
-                            let layout_key = crate::terminal_layout::terminal_layout_storage_key(
-                                &changed.project_id,
-                                &changed.worktree_id,
-                            );
-                            if let Err(error) = TerminalLayoutService::new(support_dir.clone())
-                                .delete(&layout_key)
-                            {
-                                crate::runtime_trace::runtime_trace(
-                                    "agent-worktree",
-                                    &format!("failed to delete WSL terminal layout: {error}"),
-                                );
-                            }
-                        }
-                        (changed.project_id, changed.project_path)
-                    }
-                };
-                let Ok(mut events) = events.lock() else {
-                    return;
-                };
-                events.push_back(RemoteHostEvent::WorktreesChanged {
-                    project_id,
-                    project_path,
-                });
-                events.push_back(RemoteHostEvent::TerminalLayoutChanged(
-                    crate::remote::RemoteTerminalLayoutChanged {
-                        generation: generation
-                            .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-                            + 1,
-                    },
-                ));
-            }))
-        };
         Self {
             support_dir: support_dir.clone(),
             ai_history_indexer,
@@ -143,7 +87,6 @@ impl RuntimeService {
             git_cancels: Arc::new(Mutex::new(HashMap::new())),
             remote_host,
             remote_controllers: Arc::new(crate::remote::RemoteControllerManager::new(support_dir)),
-            wsl_runtimes: Arc::new(wsl_runtimes),
         }
     }
 }

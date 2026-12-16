@@ -148,9 +148,7 @@ use terminal_view::TerminalPaneViewSnapshot;
 pub(in crate::app) use column_views::{
     WorkspaceAssistantView, WorkspaceBodyView, WorkspaceToolbarView,
 };
-pub(in crate::app) use stats_review_views::{
-    ReviewDiffContentView, ReviewFileListView, ReviewWorkspaceView, StatsWorkspaceView,
-};
+pub(in crate::app) use stats_review_views::StatsWorkspaceView;
 #[cfg(test)]
 pub(in crate::app) use terminal_layout::{
     terminal_pane_drop_target_at_position, terminal_pane_rect,

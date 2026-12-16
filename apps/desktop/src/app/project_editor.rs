@@ -180,19 +180,6 @@ impl CoduxApp {
                     app.file_picker_switch_runtime(ProjectRuntimeTarget::Local, window, cx)
                 },
             ));
-        for distribution in self.runtime_service.wsl_distributions().unwrap_or_default() {
-            let runtime_target = ProjectRuntimeTarget::Wsl {
-                distribution: distribution.name.clone(),
-            };
-            let selected = active_target == runtime_target;
-            let target = runtime_target.clone();
-            devices = devices.child(file_picker_wsl_device_row(
-                distribution.name,
-                selected,
-                cx,
-                move |app, window, cx| app.file_picker_switch_runtime(target.clone(), window, cx),
-            ));
-        }
         for host in self.runtime_service.saved_remote_hosts() {
             let device_id = host.device_id.clone();
             let selected = active_target
@@ -800,55 +787,6 @@ fn file_picker_device_row(
         .child(Icon::new(HeroIconName::GlobeAlt).size_3())
         .child(div().text_size(rems(0.8125)).truncate().child(label))
         .on_click(cx.listener(move |app, _event, window, cx| on_click(app, window, cx)));
-    if selected {
-        row = row.bg(cx.theme().secondary);
-    }
-    row.into_any_element()
-}
-
-fn file_picker_wsl_device_row(
-    distribution: String,
-    selected: bool,
-    cx: &mut Context<CoduxApp>,
-    on_select: impl Fn(&mut CoduxApp, &mut Window, &mut Context<CoduxApp>) + 'static,
-) -> AnyElement {
-    let id = format!("file-picker-wsl-{distribution}");
-    let mut row = div()
-        .id(SharedString::from(id))
-        .flex()
-        .items_center()
-        .gap_2()
-        .px(px(8.0))
-        .py(px(6.0))
-        .rounded(px(6.0))
-        .cursor_pointer()
-        .text_color(color(theme::TEXT))
-        .hover(|style| style.text_color(cx.theme().primary))
-        .child(Icon::new(HeroIconName::CommandLine).size_3())
-        .child(
-            div()
-                .h(px(18.0))
-                .px(px(5.0))
-                .rounded(px(4.0))
-                .flex_none()
-                .flex()
-                .items_center()
-                .text_size(rems(0.625))
-                .line_height(rems(0.875))
-                .font_weight(FontWeight::MEDIUM)
-                .bg(color(theme::ACCENT).opacity(0.12))
-                .text_color(color(theme::ACCENT))
-                .child("WSL"),
-        )
-        .child(
-            div()
-                .min_w_0()
-                .flex_1()
-                .text_size(rems(0.8125))
-                .truncate()
-                .child(distribution),
-        )
-        .on_click(cx.listener(move |app, _event, window, cx| on_select(app, window, cx)));
     if selected {
         row = row.bg(cx.theme().secondary);
     }

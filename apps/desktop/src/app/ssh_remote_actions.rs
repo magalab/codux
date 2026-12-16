@@ -64,7 +64,6 @@ impl CoduxApp {
             let next = self.runtime_service.reload_state();
             self.apply_project_list_state(next, cx);
             self.reload_project_open_applications_async(cx);
-            self.normalize_selected_git_branch();
             self.normalize_selected_ai_session();
             self.normalize_selected_runtime_session();
             self.invalidate_project_management(cx);
@@ -84,16 +83,7 @@ impl CoduxApp {
         }
         if event.git_revision > self.child_window_git_seen_revision {
             self.child_window_git_seen_revision = event.git_revision;
-            self.git_running_operation =
-                event
-                    .git_running_label
-                    .clone()
-                    .map(|label| GitRunningOperation {
-                        label,
-                        cancellable: false,
-                    });
             self.refresh_git_panel_state_async(cx);
-            self.invalidate_git_panel(cx);
             applied += 1;
         }
         applied
@@ -1331,7 +1321,7 @@ impl CoduxApp {
                 ProjectActivityEvent::GitStatus {
                     project_path,
                     snapshot,
-                    review,
+                    review: _,
                     ..
                 } if runtime_path_matches(
                     selected_runtime_target,
@@ -1340,10 +1330,7 @@ impl CoduxApp {
                 ) =>
                 {
                     self.state.git = snapshot;
-                    self.git_review = review;
                     self.sync_current_worktree_git_summary_from_current_git();
-                    self.normalize_selected_git_file();
-                    self.normalize_selected_git_branch();
                     applied += 1;
                 }
                 ProjectActivityEvent::WorktreeSnapshot {

@@ -59,12 +59,7 @@ pub struct SettingsSummary {
     pub remote_relay_url: String,
     pub remote_relay_authentication: String,
     pub remote_cached_devices: usize,
-    pub update_enabled: bool,
-    pub update_channel: String,
-
     pub wsl_enabled: bool,
-    pub developer_hud: bool,
-    pub developer_refresh: String,
     pub custom_open_applications: Vec<crate::project_open::CustomOpenApplication>,
     pub shortcuts: HashMap<String, String>,
 }

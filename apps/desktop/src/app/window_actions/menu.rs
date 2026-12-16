@@ -136,12 +136,6 @@ impl CoduxApp {
             }
         );
         register!(
-            native_menu::ViewReview,
-            |app: &mut CoduxApp, window: &mut Window, cx: &mut Context<CoduxApp>| {
-                app.set_workspace_view(WorkspaceView::Review, window, cx)
-            }
-        );
-        register!(
             native_menu::ViewStats,
             |app: &mut CoduxApp, window: &mut Window, cx: &mut Context<CoduxApp>| {
                 app.set_workspace_view(WorkspaceView::Stats, window, cx)
@@ -157,12 +151,6 @@ impl CoduxApp {
             native_menu::ToggleTasks,
             |app: &mut CoduxApp, window: &mut Window, cx: &mut Context<CoduxApp>| {
                 app.toggle_task_column(window, cx)
-            }
-        );
-        register!(
-            native_menu::OpenGitPanel,
-            |app: &mut CoduxApp, window: &mut Window, cx: &mut Context<CoduxApp>| {
-                app.toggle_assistant_panel(AssistantPanel::Git, window, cx)
             }
         );
         register!(

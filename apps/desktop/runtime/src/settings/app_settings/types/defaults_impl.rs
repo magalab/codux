@@ -1,14 +1,3 @@
-impl Default for UpdateSettings {
-    fn default() -> Self {
-        let channel = default_update_channel();
-        Self {
-            enabled: true,
-            endpoint: update_endpoint_for_channel(channel),
-            channel: channel.to_string(),
-        }
-    }
-}
-
 impl Default for AISettings {
     fn default() -> Self {
         Self {
@@ -101,13 +90,9 @@ impl Default for AppSettings {
             icon_style: default_icon_style(),
             window_style: default_window_style(),
             window_opacity: default_window_opacity(),
-            notification_channels: HashMap::new(),
             shortcuts: HashMap::new(),
-            update: UpdateSettings::default(),
             remote: RemoteSettings::default(),
             wsl_enabled: true,
-            developer_hud: false,
-            developer_refresh: default_developer_refresh(),
             custom_open_applications: Vec::new(),
         }
     }

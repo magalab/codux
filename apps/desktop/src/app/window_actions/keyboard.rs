@@ -187,10 +187,6 @@ impl CoduxApp {
             self.toggle_assistant_panel(AssistantPanel::FileManager, window, cx);
             return true;
         }
-        if shortcut_matches(shortcuts, "view.review", &actual) {
-            self.set_workspace_view(WorkspaceView::Review, window, cx);
-            return true;
-        }
         if shortcut_matches(shortcuts, "settings.open", &actual) {
             self.open_settings_window(window, cx);
             return true;
@@ -205,12 +201,6 @@ impl CoduxApp {
         }
         if shortcut_matches(shortcuts, "sidebar.tasks.toggle", &actual) {
             self.toggle_task_column(window, cx);
-            return true;
-        }
-        if shortcut_matches(shortcuts, "assistant.git.open", &actual)
-            || shortcut_matches(shortcuts, "panel.git", &actual)
-        {
-            self.toggle_assistant_panel(AssistantPanel::Git, window, cx);
             return true;
         }
         if shortcut_matches(shortcuts, "assistant.files.open", &actual) {

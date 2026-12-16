@@ -219,8 +219,6 @@ impl CoduxApp {
                         app.prune_missing_file_tree_directories();
                         app.normalize_selected_file_entry();
                         app.state.git = git;
-                        app.normalize_selected_git_file();
-                        app.normalize_selected_git_branch();
                         app.status_message = format!("{error}. File tree refreshed.");
                         app.remember_current_file_panel_state();
                     }
@@ -271,8 +269,6 @@ impl CoduxApp {
                     self.normalize_selected_file_entry();
                 }
                 self.state.git = result.git;
-                self.normalize_selected_git_file();
-                self.normalize_selected_git_branch();
                 if result.clear_draft && self.file_mutation_draft_state() == started_draft {
                     self.clear_file_name_draft();
                 }

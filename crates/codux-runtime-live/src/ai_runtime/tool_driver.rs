@@ -69,11 +69,6 @@ pub const COMMON_SCREEN_PATTERNS: AIRuntimeScreenPatterns = AIRuntimeScreenPatte
     ],
 };
 
-pub const KIRO_SCREEN_PATTERNS: AIRuntimeScreenPatterns = AIRuntimeScreenPatterns {
-    running: &["kiro is working"],
-    waiting: &[],
-};
-
 #[derive(Debug, Clone, Copy)]
 pub enum AIRuntimeToolHookDriver {
     CodeWhaleToml,

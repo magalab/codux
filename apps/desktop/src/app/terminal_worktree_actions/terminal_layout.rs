@@ -294,15 +294,7 @@ impl CoduxApp {
                     }
                 }
                 if let Some(error) = error {
-                    let message = if error == codux_runtime::wsl::WSL_RUNTIME_NOT_INSTALLED_ERROR {
-                        app.text(
-                            "terminal.wsl.runtime_missing",
-                            "Codux Runtime is not installed for this WSL distribution. Install it from WSL Settings first.",
-                        )
-                    } else {
-                        error
-                    };
-                    app.show_system_error_alert(app.text("terminal.title", "Terminal"), message, cx);
+                    app.show_system_error_alert(app.text("terminal.title", "Terminal"), error, cx);
                 } else if restore_token.is_some() {
                     app.status_message = format!(
                         "terminal layout reloaded · {} tab{}",

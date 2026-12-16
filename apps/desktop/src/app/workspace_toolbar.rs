@@ -24,8 +24,7 @@ impl CoduxApp {
     ) -> impl IntoElement {
         let active_index = match self.workspace_view {
             WorkspaceView::Terminal => 0,
-            WorkspaceView::Review => 1,
-            WorkspaceView::Stats => 2,
+            WorkspaceView::Stats => 1,
         };
         let has_project_context = self.state.selected_project.is_some();
         column_header(
@@ -74,13 +73,6 @@ impl CoduxApp {
                         .child(workspace_assistant_button(
                             "Files",
                             AssistantPanel::FileManager,
-                            self.assistant_panel,
-                            has_project_context,
-                            cx,
-                        ))
-                        .child(workspace_assistant_button(
-                            "Git",
-                            AssistantPanel::Git,
                             self.assistant_panel,
                             has_project_context,
                             cx,
@@ -280,7 +272,6 @@ fn workspace_assistant_button(
         match panel {
             AssistantPanel::AIStats => "workspace-assistant-ai",
             AssistantPanel::FileManager => "workspace-assistant-files",
-            AssistantPanel::Git => "workspace-assistant-git",
         },
         cx,
     );
@@ -312,7 +303,6 @@ fn workspace_assistant_button(
                     Icon::new(match panel {
                         AssistantPanel::AIStats => HeroIconName::CpuChip,
                         AssistantPanel::FileManager => HeroIconName::Folder,
-                        AssistantPanel::Git => HeroIconName::Share,
                     })
                     .size_3p5()
                     .text_color(if active {
@@ -328,7 +318,6 @@ fn workspace_assistant_button(
         match panel {
             AssistantPanel::AIStats => "workspace-assistant-ai-tooltip",
             AssistantPanel::FileManager => "workspace-assistant-files-tooltip",
-            AssistantPanel::Git => "workspace-assistant-git-tooltip",
         },
         button,
         label,
@@ -343,11 +332,9 @@ fn workspace_segmented_tabs(
     let app_entity = cx.entity();
     let locale = locale_from_language_setting(language);
     let terminal_label = translate(&locale, "workspace.create_split.terminal", "Terminal");
-    let review_label = translate(&locale, "titlebar.review", "Review");
     let stats_label = translate(&locale, "titlebar.stats", "Stats");
     let tabs = [
         (HeroIconName::CommandLine, terminal_label),
-        (HeroIconName::ArrowPathRoundedSquare, review_label),
         (HeroIconName::ChartBar, stats_label),
     ];
     div()
@@ -383,14 +370,10 @@ fn workspace_segmented_tabs(
                 .when(enabled, |this| {
                     this.cursor_pointer().on_click(move |_, window, cx| {
                         cx.update_entity(&click_entity, |app, cx| {
-                            if index == 2 {
+                            if index == 1 {
                                 app.show_stats_workspace_view(window, cx);
                             } else {
-                                let view = match index {
-                                    0 => WorkspaceView::Terminal,
-                                    _ => WorkspaceView::Review,
-                                };
-                                app.set_workspace_view(view, window, cx);
+                                app.set_workspace_view(WorkspaceView::Terminal, window, cx);
                             }
                         });
                     })

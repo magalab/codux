@@ -38,10 +38,6 @@ impl CoduxApp {
             WorkspaceView::Terminal => {
                 self.confirm_or_close_active_terminal_target(window, cx);
             }
-            WorkspaceView::Review => {
-                self.status_message = "no active review item to close".to_string();
-                self.invalidate_git_panel(cx);
-            }
             WorkspaceView::Stats => {
                 self.set_workspace_view(WorkspaceView::Terminal, window, cx);
             }
@@ -56,11 +52,6 @@ impl CoduxApp {
     ) {
         self.workspace_view = view;
         match view {
-            WorkspaceView::Review => {
-                self.assistant_panel = None;
-                self.refresh_git_panel_state_async(cx);
-                self.ensure_selected_git_review_file_loaded_async(cx);
-            }
             WorkspaceView::Stats => {
                 self.assistant_panel = None;
                 self.refresh_stats_workspace_data(false, cx);
@@ -117,9 +108,6 @@ impl CoduxApp {
 
     pub(in crate::app) fn set_settings_pane(&mut self, pane: SettingsPane, cx: &mut Context<Self>) {
         self.active_settings_pane = pane;
-        if pane == SettingsPane::Wsl {
-            self.load_wsl_distribution_catalog(cx);
-        }
         self.invalidate_ui_region(cx, UiRegion::Root);
     }
 
@@ -161,9 +149,6 @@ impl CoduxApp {
             }
             AssistantPanel::FileManager => {
                 self.refresh_files_panel_state_async(cx);
-            }
-            AssistantPanel::Git => {
-                self.refresh_git_panel_state_async(cx);
             }
         }
     }

@@ -13,8 +13,6 @@ pub(in crate::app) struct AuxiliaryWindowSpec {
 pub(in crate::app) enum AuxiliaryWindowSlot {
     Settings,
     About,
-    GitClone,
-    GitCredentials,
     ProjectEditor,
     WorktreeCreator,
     FilePicker,

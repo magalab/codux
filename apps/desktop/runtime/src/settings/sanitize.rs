@@ -157,13 +157,6 @@ fn ai_runtime_tools_mut(raw: &mut Map<String, Value>) -> Result<&mut Map<String,
         .ok_or_else(|| "AI runtime tool settings are invalid.".to_string())
 }
 
-fn update_mut(raw: &mut Map<String, Value>) -> Result<&mut Map<String, Value>, String> {
-    raw.entry("update".to_string())
-        .or_insert_with(|| Value::Object(Map::new()))
-        .as_object_mut()
-        .ok_or_else(|| "Update settings are invalid.".to_string())
-}
-
 fn shortcuts_mut(raw: &mut Map<String, Value>) -> Result<&mut Map<String, Value>, String> {
     raw.entry("shortcuts".to_string())
         .or_insert_with(|| Value::Object(Map::new()))

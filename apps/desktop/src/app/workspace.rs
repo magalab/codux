@@ -17,11 +17,6 @@ impl CoduxApp {
             .min_h_0()
             .child(match self.workspace_view {
                 WorkspaceView::Terminal => self.terminal_workspace_body(cx).into_any_element(),
-                WorkspaceView::Review => div()
-                    .flex_1()
-                    .size_full()
-                    .bg(color(theme::BG_TERMINAL))
-                    .into_any_element(),
                 WorkspaceView::Stats => div()
                     .flex_1()
                     .size_full()

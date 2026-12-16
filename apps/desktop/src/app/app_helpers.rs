@@ -1,5 +1,4 @@
 use std::{
-    collections::HashSet,
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -49,19 +48,6 @@ pub(in crate::app) fn git_remote_action_label(action: &str) -> String {
     }
 }
 
-pub(in crate::app) fn normalized_git_action_paths(paths: Vec<String>) -> Vec<String> {
-    let mut seen = HashSet::new();
-    let mut normalized = Vec::new();
-    for path in paths {
-        let path = path.trim().trim_start_matches('/').to_string();
-        if path.is_empty() || !seen.insert(path.clone()) {
-            continue;
-        }
-        normalized.push(path);
-    }
-    normalized
-}
-
 #[cfg(test)]
 pub(in crate::app) fn file_search_status_message(index: usize, count: usize) -> String {
     if count == 0 {
@@ -80,14 +66,6 @@ pub(in crate::app) fn generated_git_commit_message(git: &GitSummary) -> String {
     } else {
         "Update project files".to_string()
     }
-}
-
-pub(in crate::app) fn generated_git_branch_name() -> String {
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_secs())
-        .unwrap_or(0);
-    format!("codux-gpui-{timestamp}")
 }
 
 pub(in crate::app) fn generated_project_child_name(files: &[FileEntry], directory: bool) -> String {

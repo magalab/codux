@@ -2,8 +2,8 @@ pub mod app_settings;
 
 use crate::config::ConfigStore;
 pub use app_settings::{
-    AIRuntimeToolSettings, AppSettings, AppSettingsStore, NotificationChannelSettings,
-    RemoteHostDeviceSettings, RemoteSettings, UpdateSettings, sync_process_locale_preference,
+    AIRuntimeToolSettings, AppSettings, AppSettingsStore,
+    RemoteHostDeviceSettings, RemoteSettings, sync_process_locale_preference,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};

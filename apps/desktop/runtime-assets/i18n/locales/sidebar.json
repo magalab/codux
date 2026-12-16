@@ -1,19 +1,5 @@
 {
   "strings": {
-    "de": {
-      "sidebar.collapse": "Seitenleiste einklappen",
-      "sidebar.expand": "Seitenleiste ausklappen",
-      "sidebar.footer.add_project": "Projekt hinzufügen",
-      "sidebar.footer.help": "Hilfe",
-      "sidebar.footer.more": "Mehr",
-      "sidebar.footer.diagnostics_logs": "Diagnose & Protokolle",
-      "sidebar.footer.settings": "Einstellungen",
-      "sidebar.project.edit": "Projekt bearbeiten",
-      "sidebar.project.open_folder": "Ordner öffnen",
-      "sidebar.project.remove": "Projekt entfernen",
-      "sidebar.workspace": "Arbeitsbereich",
-      "sidebar.footer.ai_usage": "KI-Nutzung"
-    },
     "en": {
       "sidebar.collapse": "Collapse Sidebar",
       "sidebar.expand": "Expand Sidebar",
@@ -28,90 +14,6 @@
       "sidebar.workspace": "Workspace",
       "sidebar.footer.ai_usage": "AI Usage"
     },
-    "es": {
-      "sidebar.collapse": "Contraer barra lateral",
-      "sidebar.expand": "Expandir barra lateral",
-      "sidebar.footer.add_project": "Agregar proyecto",
-      "sidebar.footer.help": "Ayuda",
-      "sidebar.footer.more": "Más",
-      "sidebar.footer.diagnostics_logs": "Diagnóstico y registros",
-      "sidebar.footer.settings": "Ajustes",
-      "sidebar.project.edit": "Editar proyecto",
-      "sidebar.project.open_folder": "Abrir carpeta",
-      "sidebar.project.remove": "Eliminar proyecto",
-      "sidebar.workspace": "Espacio de trabajo",
-      "sidebar.footer.ai_usage": "Uso de IA"
-    },
-    "fr": {
-      "sidebar.collapse": "Réduire la barre latérale",
-      "sidebar.expand": "Développer la barre latérale",
-      "sidebar.footer.add_project": "Ajouter un projet",
-      "sidebar.footer.help": "Aide",
-      "sidebar.footer.more": "Plus",
-      "sidebar.footer.diagnostics_logs": "Diagnostics et journaux",
-      "sidebar.footer.settings": "Paramètres",
-      "sidebar.project.edit": "Modifier le projet",
-      "sidebar.project.open_folder": "Ouvrir le dossier",
-      "sidebar.project.remove": "Supprimer le projet",
-      "sidebar.workspace": "Espace de travail",
-      "sidebar.footer.ai_usage": "Utilisation IA"
-    },
-    "ja": {
-      "sidebar.collapse": "サイドバーを折りたたむ",
-      "sidebar.expand": "サイドバーを展開",
-      "sidebar.footer.add_project": "プロジェクトの追加",
-      "sidebar.footer.help": "ヘルプ",
-      "sidebar.footer.more": "その他",
-      "sidebar.footer.diagnostics_logs": "診断とログ",
-      "sidebar.footer.settings": "設定",
-      "sidebar.project.edit": "プロジェクトの編集",
-      "sidebar.project.open_folder": "フォルダーを開く",
-      "sidebar.project.remove": "プロジェクトの削除",
-      "sidebar.workspace": "ワークスペース",
-      "sidebar.footer.ai_usage": "AI使用量"
-    },
-    "ko": {
-      "sidebar.collapse": "사이드바 접기",
-      "sidebar.expand": "사이드바 펼치기",
-      "sidebar.footer.add_project": "프로젝트 추가",
-      "sidebar.footer.help": "도움말",
-      "sidebar.footer.more": "더 보기",
-      "sidebar.footer.diagnostics_logs": "진단 및 로그",
-      "sidebar.footer.settings": "설정",
-      "sidebar.project.edit": "프로젝트 편집",
-      "sidebar.project.open_folder": "폴더 열기",
-      "sidebar.project.remove": "프로젝트 제거",
-      "sidebar.workspace": "워크스페이스",
-      "sidebar.footer.ai_usage": "AI 사용량"
-    },
-    "pt-BR": {
-      "sidebar.collapse": "Recolher barra lateral",
-      "sidebar.expand": "Expandir barra lateral",
-      "sidebar.footer.add_project": "Adicionar projeto",
-      "sidebar.footer.help": "Ajuda",
-      "sidebar.footer.more": "Mais",
-      "sidebar.footer.diagnostics_logs": "Diagnósticos e logs",
-      "sidebar.footer.settings": "Configurações",
-      "sidebar.project.edit": "Editar projeto",
-      "sidebar.project.open_folder": "Abrir pasta",
-      "sidebar.project.remove": "Remover projeto",
-      "sidebar.workspace": "Espaço de trabalho",
-      "sidebar.footer.ai_usage": "Uso de IA"
-    },
-    "ru": {
-      "sidebar.collapse": "Свернуть боковую панель",
-      "sidebar.expand": "Развернуть боковую панель",
-      "sidebar.footer.add_project": "Добавить проект",
-      "sidebar.footer.help": "Помощь",
-      "sidebar.footer.more": "Еще",
-      "sidebar.footer.diagnostics_logs": "Диагностика и журналы",
-      "sidebar.footer.settings": "Настройки",
-      "sidebar.project.edit": "Редактировать проект",
-      "sidebar.project.open_folder": "Открыть папку",
-      "sidebar.project.remove": "Удалить проект",
-      "sidebar.workspace": "Рабочая область",
-      "sidebar.footer.ai_usage": "Использование ИИ"
-    },
     "zh-Hans": {
       "sidebar.collapse": "收起侧栏",
       "sidebar.expand": "展开侧栏",
@@ -124,20 +26,6 @@
       "sidebar.project.open_folder": "打开文件夹",
       "sidebar.project.remove": "移除项目",
       "sidebar.workspace": "工作区",
-      "sidebar.footer.ai_usage": "AI 用量"
-    },
-    "zh-Hant": {
-      "sidebar.collapse": "收起側欄",
-      "sidebar.expand": "展開側欄",
-      "sidebar.footer.add_project": "新增項目",
-      "sidebar.footer.help": "幫助",
-      "sidebar.footer.more": "更多",
-      "sidebar.footer.diagnostics_logs": "診斷與日誌",
-      "sidebar.footer.settings": "設定",
-      "sidebar.project.edit": "編輯項目",
-      "sidebar.project.open_folder": "開啟資料夾",
-      "sidebar.project.remove": "刪除項目",
-      "sidebar.workspace": "工作區",
       "sidebar.footer.ai_usage": "AI 用量"
     }
   }

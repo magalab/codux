@@ -56,12 +56,7 @@ impl Default for SettingsSummary {
             remote_relay_url: String::new(),
             remote_relay_authentication: String::new(),
             remote_cached_devices: 0,
-            update_enabled: true,
-            update_channel: "stable".to_string(),
-
             wsl_enabled: true,
-            developer_hud: false,
-            developer_refresh: "3".to_string(),
             custom_open_applications: Vec::new(),
             shortcuts: HashMap::new(),
         }

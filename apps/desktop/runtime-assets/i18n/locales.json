@@ -1,16 +1,8 @@
 {
   "sourceLanguage": "en",
   "locales": [
-    "de",
     "en",
-    "es",
-    "fr",
-    "ja",
-    "ko",
-    "pt-BR",
-    "ru",
-    "zh-Hans",
-    "zh-Hant"
+    "zh-Hans"
   ],
   "shards": [
     "locales/about.json",
@@ -18,7 +10,6 @@
     "locales/ai.json",
     "locales/app.json",
     "locales/common.json",
-    "locales/db.json",
     "locales/diagnostics.json",
     "locales/files.json",
     "locales/git.json",
@@ -27,16 +18,13 @@
     "locales/open.json",
     "locales/performance.json",
     "locales/project.json",
-    "locales/rank.json",
     "locales/remote.json",
     "locales/settings.json",
     "locales/server.json",
     "locales/sidebar.json",
-    "locales/sleep_prevention.json",
     "locales/ssh.json",
     "locales/stats.json",
     "locales/startup.json",
-    "locales/task_memo.json",
     "locales/terminal.json",
     "locales/titlebar.json",
     "locales/update.json",

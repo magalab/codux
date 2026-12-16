@@ -117,8 +117,6 @@ pub struct CoduxApp {
 
     pub(in crate::app) settings_window: Option<AnyWindowHandle>,
     pub(in crate::app) about_window: Option<AnyWindowHandle>,
-    pub(in crate::app) git_clone_window: Option<AnyWindowHandle>,
-    pub(in crate::app) git_credentials_window: Option<AnyWindowHandle>,
     pub(in crate::app) memory_manager_window: Option<AnyWindowHandle>,
 
     pub(in crate::app) file_picker_window: Option<AnyWindowHandle>,
@@ -152,39 +150,10 @@ pub struct CoduxApp {
     // path with a new inode) triggers auto-recovery of the file tree, git, and
     // the file/git watchers — which otherwise die silently on unmount.
     pub(in crate::app) selected_project_path_available: bool,
-    pub(in crate::app) selected_git_file: Option<String>,
-    pub(in crate::app) selected_git_branch: Option<String>,
-    pub(in crate::app) git_review: GitReviewSummary,
-    pub(in crate::app) git_expanded_sections: HashSet<String>,
-    pub(in crate::app) git_expanded_dirs: HashSet<String>,
-    pub(in crate::app) git_tree_children: HashMap<String, Vec<GitFileStatus>>,
-    pub(in crate::app) git_files_scroll_handle: VirtualListScrollHandle,
-    pub(in crate::app) git_review_code_scroll_handle: ScrollHandle,
-    pub(in crate::app) selected_git_files: HashSet<String>,
-    pub(in crate::app) git_diff_preview: String,
-    pub(in crate::app) git_diff_window_path: Option<String>,
-    pub(in crate::app) git_diff_window_content: String,
-    pub(in crate::app) git_diff_window_error: Option<String>,
-    pub(in crate::app) git_review_content: Option<GitReviewContentSummary>,
-    pub(in crate::app) git_review_derived_rows: Option<super::sidebars::GitReviewDerivedRows>,
-    pub(in crate::app) git_review_refreshing: bool,
-    pub(in crate::app) git_clone_remote_url: String,
-    pub(in crate::app) git_running_operation: Option<GitRunningOperation>,
-    pub(in crate::app) git_credential_project_id: Option<String>,
-    pub(in crate::app) git_credential_project_name: String,
-    pub(in crate::app) git_credential_project_path: String,
-    pub(in crate::app) git_credential_remote_url: String,
-    pub(in crate::app) git_credential_username: String,
-    pub(in crate::app) git_credential_password_or_token: String,
-    pub(in crate::app) git_credential_error: Option<String>,
-    pub(in crate::app) git_credential_retrying: bool,
-    pub(in crate::app) git_commit_message: String,
-    pub(in crate::app) git_commit_message_revision: u64,
 
     pub(in crate::app) project_scroll_handle: UniformListScrollHandle,
     pub(in crate::app) task_scroll_handle: UniformListScrollHandle,
     pub(in crate::app) session_scroll_handle: UniformListScrollHandle,
-    pub(in crate::app) git_history_scroll_handle: VirtualListScrollHandle,
 
     pub(in crate::app) settings_seen_revision: u64,
     pub(in crate::app) child_window_update_seen_revision: u64,
@@ -275,9 +244,6 @@ pub struct CoduxApp {
     pub(in crate::app) workspace_assistant_view:
         Option<gpui::Entity<workspace_views::WorkspaceAssistantView>>,
     pub(in crate::app) ai_stats_sidebar_view: Option<gpui::Entity<sidebars::AIStatsSidebarView>>,
-    pub(in crate::app) git_sidebar_view: Option<gpui::Entity<sidebars::GitSidebarView>>,
-    pub(in crate::app) git_files_panel_view: Option<gpui::Entity<sidebars::GitFilesPanelView>>,
-    pub(in crate::app) git_history_panel_view: Option<gpui::Entity<sidebars::GitHistoryPanelView>>,
     pub(in crate::app) status_bar_view: Option<gpui::Entity<StatusBarView>>,
     pub(in crate::app) appearance_vibrancy_slider:
         Option<gpui::Entity<gpui_component::slider::SliderState>>,
@@ -293,11 +259,6 @@ pub struct CoduxApp {
     pub(in crate::app) project_editor_runtime_target: ProjectRuntimeTarget,
     pub(in crate::app) project_editor_environment_variables: Vec<ProjectEnvironmentVariableDraft>,
     pub(in crate::app) project_editor_next_environment_variable_id: u64,
-    pub(in crate::app) wsl_distribution_catalog: Option<codux_runtime::wsl::WslDistributionCatalog>,
-    pub(in crate::app) wsl_distribution_catalog_loading: bool,
-    pub(in crate::app) wsl_selected_distribution: String,
-    pub(in crate::app) wsl_install_progress: Option<codux_runtime::wsl::WslInstallProgress>,
-    pub(in crate::app) wsl_runtime_error: Option<String>,
     /// Inline "pair a new device" form state within the project editor.
     /// Inline remote directory browser state (shown when choosing a directory on
     /// a remote device instead of opening the native OS dialog).
@@ -321,8 +282,6 @@ pub struct CoduxApp {
     pub(in crate::app) worktree_creator_loading: bool,
     pub(in crate::app) worktree_creator_submitting: bool,
     pub(in crate::app) tooltip_state: CoduxTooltipState,
-    pub(in crate::app) ui_performance_counts: HashMap<String, u64>,
-    pub(in crate::app) ui_performance_last_report_at: f64,
 }
 
 #[derive(Clone)]
@@ -344,20 +303,6 @@ pub(in crate::app) enum CoduxTooltipPlacement {
     #[default]
     Auto,
     Right,
-}
-
-#[derive(Clone, Debug)]
-pub(in crate::app) struct GitOperationCompletion {
-    pub(in crate::app) success_message: String,
-    pub(in crate::app) failure_prefix: String,
-    pub(in crate::app) clear_commit_message: bool,
-    pub(in crate::app) clear_git_diff_preview: bool,
-    pub(in crate::app) clear_git_tree_state: bool,
-    pub(in crate::app) reload_state: bool,
-    pub(in crate::app) refresh_review: bool,
-    pub(in crate::app) diff_file_to_reload: Option<String>,
-    pub(in crate::app) clear_selected_branch: bool,
-    pub(in crate::app) selected_branch: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -435,7 +380,6 @@ pub(in crate::app) struct WorktreeSidebarLoad {
     pub(in crate::app) files: Vec<FileEntry>,
     pub(in crate::app) file_tree_children: HashMap<String, Vec<FileEntry>>,
     pub(in crate::app) git: GitSummary,
-    pub(in crate::app) git_review: GitReviewSummary,
 }
 
 pub(in crate::app) struct WorktreeFilePanelLoad {
@@ -459,15 +403,6 @@ pub(in crate::app) struct FilePanelState {
 #[derive(Clone)]
 pub(in crate::app) struct GitPanelState {
     pub(in crate::app) git: GitSummary,
-    pub(in crate::app) git_review: GitReviewSummary,
-    pub(in crate::app) selected_git_file: Option<String>,
-    pub(in crate::app) selected_git_files: HashSet<String>,
-    pub(in crate::app) selected_git_branch: Option<String>,
-    pub(in crate::app) git_expanded_sections: HashSet<String>,
-    pub(in crate::app) git_expanded_dirs: HashSet<String>,
-    pub(in crate::app) git_tree_children: HashMap<String, Vec<GitFileStatus>>,
-    pub(in crate::app) git_diff_preview: String,
-    pub(in crate::app) git_review_content: Option<GitReviewContentSummary>,
 }
 
 #[derive(Clone, Debug, Hash, PartialEq, Eq)]
@@ -493,57 +428,11 @@ pub(in crate::app) fn worktree_summary_has_rows(summary: &WorktreeSummary) -> bo
     summary.available && !summary.worktrees.is_empty()
 }
 
-impl Default for GitOperationCompletion {
-    fn default() -> Self {
-        Self {
-            success_message: String::new(),
-            failure_prefix: "Git operation failed".to_string(),
-            clear_commit_message: false,
-            clear_git_diff_preview: false,
-            clear_git_tree_state: false,
-            reload_state: false,
-            refresh_review: false,
-            diff_file_to_reload: None,
-            clear_selected_branch: false,
-            selected_branch: None,
-        }
-    }
-}
-
 pub(in crate::app) fn app_now_seconds() -> f64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_secs_f64())
         .unwrap_or(0.0)
-}
-
-pub(in crate::app) fn app_git_review(state: &RuntimeState) -> GitReviewSummary {
-    let mut review = state.git_review.clone();
-    super::git_actions::merge_git_review_status_files(&mut review, &state.git);
-    review
-}
-
-pub(in crate::app) fn git_status_tree_key(section_id: &str, path: &str) -> String {
-    format!("{section_id}:{}", path.trim_matches('/'))
-}
-
-pub(in crate::app) const GIT_CREDENTIALS_WINDOW_WIDTH: f32 = 440.0;
-pub(in crate::app) const GIT_CREDENTIALS_COMPACT_HEIGHT: f32 = 310.0;
-pub(in crate::app) const GIT_CREDENTIALS_EXPANDED_HEIGHT: f32 = 350.0;
-
-pub(in crate::app) fn resize_git_credentials_window(window: &mut Window, expanded: bool) {
-    let height = if expanded {
-        GIT_CREDENTIALS_EXPANDED_HEIGHT
-    } else {
-        GIT_CREDENTIALS_COMPACT_HEIGHT
-    };
-    window.resize(size(
-        px(GIT_CREDENTIALS_WINDOW_WIDTH),
-        px(height.clamp(
-            GIT_CREDENTIALS_COMPACT_HEIGHT,
-            GIT_CREDENTIALS_EXPANDED_HEIGHT,
-        )),
-    ));
 }
 
 impl Drop for CoduxApp {

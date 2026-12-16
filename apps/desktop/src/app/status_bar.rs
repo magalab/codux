@@ -19,7 +19,6 @@ struct StatusGitSummary {
 pub(in crate::app) struct StatusBarSnapshot {
     language: String,
     theme_is_light: bool,
-    developer_hud: bool,
     runtime_ready: bool,
     runtime_queue_busy: bool,
     ai_index_count: usize,
@@ -32,7 +31,6 @@ pub(in crate::app) struct StatusBarSnapshot {
     remote_devices: usize,
     remote_online_devices: usize,
     git: StatusGitSummary,
-    git_running_label: Option<String>,
 }
 
 impl StatusBarView {
@@ -87,7 +85,6 @@ impl CoduxApp {
                 self.window_appearance,
             )
             .is_light,
-            developer_hud: self.state.settings.developer_hud,
             runtime_ready: self.runtime_ready,
             runtime_queue_busy: self.runtime_queue_busy,
             ai_index_count: self.ai_history_active_index_count,
@@ -101,10 +98,6 @@ impl CoduxApp {
             remote_online_devices: self.state.remote.online_devices
                 + self.remote_outbound_connected_count(),
             git: self.status_git_summary(),
-            git_running_label: self
-                .git_running_operation
-                .as_ref()
-                .map(|operation| operation.label.clone()),
         }
     }
 
@@ -168,26 +161,13 @@ impl CoduxApp {
             };
         }
 
-        let additions = self
-            .git_review
-            .files
-            .iter()
-            .map(|file| file.additions)
-            .sum();
-        let deletions = self
-            .git_review
-            .files
-            .iter()
-            .map(|file| file.deletions)
-            .sum();
-
         StatusGitSummary {
             branch: self.state.git.branch.clone(),
             is_repository: self.state.git.is_repository,
             incoming: self.state.git.behind,
             outgoing: self.state.git.ahead,
-            additions,
-            deletions,
+            additions: self.state.git.additions,
+            deletions: self.state.git.deletions,
         }
     }
 }
@@ -266,50 +246,15 @@ fn status_bar_content(
                 ))
                 .child(status_separator())
                 .when(snapshot.git.is_repository, |this| {
-                    let git_running_label = snapshot.git_running_label.as_deref();
-                    let git_operation_running = git_running_label.is_some();
-                    let pull_running = git_running_label == Some("pull");
-                    let push_running = git_running_label
-                        .is_some_and(|label| label == "push" || label.starts_with("push:"));
                     let branch = if snapshot.git.branch.trim().is_empty() {
                         status_text(&snapshot.language, "git.branch.none", "No Branch")
                     } else {
                         snapshot.git.branch.clone()
                     };
                     this.child(status_git_segment(
-                        app_entity.clone(),
                         &branch,
                         snapshot.git.additions,
                         snapshot.git.deletions,
-                        cx,
-                    ))
-                    .child(status_sync_action_button(
-                        StatusSyncAction {
-                            app_entity: app_entity.clone(),
-                            label: status_text(&snapshot.language, "git.remote.pull", "Pull"),
-                            count: snapshot.git.incoming,
-                            theme_is_light: snapshot.theme_is_light,
-                            accent: theme::ACCENT,
-                            id: "status-pull",
-                            loading: pull_running,
-                            disabled: git_operation_running,
-                        },
-                        cx,
-                        |app, _event, window, cx| app.pull_project_git(window, cx),
-                    ))
-                    .child(status_sync_action_button(
-                        StatusSyncAction {
-                            app_entity,
-                            label: status_text(&snapshot.language, "git.remote.push", "Push"),
-                            count: snapshot.git.outgoing,
-                            theme_is_light: snapshot.theme_is_light,
-                            accent: theme::GREEN,
-                            id: "status-push",
-                            loading: push_running,
-                            disabled: git_operation_running,
-                        },
-                        cx,
-                        |app, _event, window, cx| app.push_project_git(window, cx),
                     ))
                 }),
         )
@@ -349,83 +294,6 @@ fn status_runtime_ready_segment(
                 .text_color(color(theme::TEXT))
                 .child(label),
         )
-}
-
-struct StatusSyncAction {
-    app_entity: gpui::Entity<CoduxApp>,
-    label: String,
-    count: i64,
-    theme_is_light: bool,
-    accent: u32,
-    id: &'static str,
-    loading: bool,
-    disabled: bool,
-}
-
-fn status_sync_action_button(
-    action: StatusSyncAction,
-    cx: &mut Context<StatusBarView>,
-    on_click: impl Fn(&mut CoduxApp, &gpui::ClickEvent, &mut Window, &mut Context<CoduxApp>) + 'static,
-) -> impl IntoElement {
-    let StatusSyncAction {
-        app_entity,
-        label,
-        count,
-        theme_is_light,
-        accent,
-        id,
-        loading,
-        disabled,
-    } = action;
-    let count = count.max(0);
-    let count_bg = if theme_is_light { 0xFFFFFF } else { 0x000000 };
-    let count_text = if theme_is_light { 0x111111 } else { 0xA8ADB8 };
-
-    div()
-        .id(SharedString::from(format!("status-action-{id}")))
-        .h(px(20.0))
-        .px(px(6.0))
-        .flex()
-        .items_center()
-        .gap(px(5.0))
-        .rounded_sm()
-        .text_size(rems(0.75))
-        .text_color(color(theme::TEXT_MUTED))
-        .when(!disabled, |this| {
-            this.cursor_pointer()
-                .hover(|style| style.bg(cx.theme().list_hover))
-        })
-        .when(disabled, |this| this.opacity(0.58))
-        .on_click(move |event, window, cx| {
-            if disabled {
-                cx.stop_propagation();
-                return;
-            }
-            cx.update_entity(&app_entity, |app, cx| on_click(app, event, window, cx));
-        })
-        .when(loading, |this| {
-            this.child(Spinner::new().xsmall().color(color(if count > 0 {
-                accent
-            } else {
-                theme::TEXT_MUTED
-            })))
-        })
-        .when(count > 0, |this| {
-            this.child(
-                div()
-                    .size(px(15.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded_full()
-                    .bg(theme::fixed_color(count_bg))
-                    .text_size(rems(0.625))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(theme::fixed_color(count_text))
-                    .child(count.min(99).to_string()),
-            )
-        })
-        .child(div().text_color(color(theme::TEXT)).child(label))
 }
 
 fn status_ai_segment(
@@ -610,11 +478,9 @@ fn status_text(language: &str, key: &str, fallback: &str) -> String {
 }
 
 fn status_git_segment(
-    app_entity: gpui::Entity<CoduxApp>,
     branch: &str,
     additions: i64,
     deletions: i64,
-    cx: &mut Context<StatusBarView>,
 ) -> impl IntoElement {
     div()
         .id("status-git-panel")
@@ -625,13 +491,6 @@ fn status_git_segment(
         .gap(px(5.0))
         .text_size(rems(0.75))
         .rounded_sm()
-        .cursor_pointer()
-        .hover(|style| style.bg(cx.theme().list_hover))
-        .on_click(move |_, window, cx| {
-            cx.update_entity(&app_entity, |app, cx| {
-                app.toggle_assistant_panel(AssistantPanel::Git, window, cx);
-            });
-        })
         .child(
             div()
                 .mt(px(1.0))

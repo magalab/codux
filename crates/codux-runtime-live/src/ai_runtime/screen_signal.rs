@@ -88,11 +88,9 @@ pub fn screen_text_from_cells(snapshot: &TerminalScreenSnapshot) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ai_runtime::tool_driver::{COMMON_SCREEN_PATTERNS, KIRO_SCREEN_PATTERNS};
+    use crate::ai_runtime::tool_driver::COMMON_SCREEN_PATTERNS;
 
     const COMMON: &[AIRuntimeScreenPatterns] = &[COMMON_SCREEN_PATTERNS];
-    const COMMON_AND_KIRO: &[AIRuntimeScreenPatterns] =
-        &[COMMON_SCREEN_PATTERNS, KIRO_SCREEN_PATTERNS];
 
     #[test]
     fn detects_claude_approval_prompt() {
@@ -127,13 +125,6 @@ mod tests {
             detect_screen_signal("✶ Thinking… (12s · esc to interrupt)", COMMON),
             ScreenSignal::Running
         );
-        assert_eq!(
-            detect_screen_signal(
-                "kiro_default · auto · ◔ 1%\nKiro is working · Type to queue · tab to steer",
-                COMMON_AND_KIRO
-            ),
-            ScreenSignal::Running
-        );
     }
 
     #[test]
@@ -147,14 +138,11 @@ mod tests {
     #[test]
     fn screen_text_rebuilds_unstyled_space_gaps_from_columns() {
         let mut screen = codux_terminal_core::HeadlessTerminalScreen::new(80, 24, 100);
-        screen.process(b"Kiro is working");
+        screen.process(b"esc to interrupt");
         let text = screen_text_from_cells(&screen.snapshot());
 
-        assert!(text.contains("Kiro is working"), "{text:?}");
-        assert_eq!(
-            detect_screen_signal(&text, COMMON_AND_KIRO),
-            ScreenSignal::Running
-        );
+        assert!(text.contains("esc to interrupt"), "{text:?}");
+        assert_eq!(detect_screen_signal(&text, COMMON), ScreenSignal::Running);
     }
 
     #[test]

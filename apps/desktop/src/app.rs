@@ -11,15 +11,12 @@ use codux_runtime::{
         LocalizedAlertDialogRequest, LocalizedConfirmDialogRequest, LocalizedOpenDialogRequest,
     },
     files::FileChangeEvent,
-    git::{
-        GitBranchSummary, GitCommitSummary, GitCredentials, GitFileStatus, GitRemoteSummary,
-        GitReviewContentSummary, GitReviewSummary, GitSummary,
-    },
+    git::GitSummary,
     i18n::translate,
     project_activity::ProjectActivityEvent,
     project_open::ProjectOpenApplicationSummary,
     project_store::{
-        ProjectCreateRequest, ProjectDefaultPushRemoteRequest, ProjectReorderRequest,
+        ProjectCreateRequest, ProjectReorderRequest,
         ProjectRuntimeTarget, ProjectUpdateRequest,
     },
     remote::{
@@ -47,19 +44,18 @@ use codux_runtime::{
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, Bounds, ClipboardItem, Context, ElementId,
     FocusHandle, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, Length, MouseButton,
-    ObjectFit, ParentElement, Pixels, Render, ScrollHandle, SharedString,
+    ObjectFit, ParentElement, Pixels, Render, SharedString,
     StatefulInteractiveElement, Styled, StyledImage, Subscription, UniformListScrollHandle, Window,
     WindowAppearance, WindowBounds, WindowControlArea, WindowOptions, div, img, point,
     prelude::FluentBuilder as _, px, relative, rems, size,
 };
 use gpui_component::{
-    ActiveTheme, Disableable, ElementExt, Icon, Root, Sizable, Size, VirtualListScrollHandle,
+    ActiveTheme, Disableable, ElementExt, Icon, Root, Sizable, Size,
     button::{Button, ButtonCustomVariant, ButtonVariants},
     menu::{ContextMenuExt, DropdownMenu, PopupMenu, PopupMenuItem},
     resizable::{ResizableState, h_resizable, resizable_panel, v_resizable},
     spinner::Spinner,
     tag::Tag,
-    v_virtual_list,
 };
 use std::{
     cell::Cell,
@@ -85,15 +81,12 @@ mod app_select;
 mod app_state;
 mod file_actions;
 mod formatting;
-mod git_actions;
 pub(crate) mod macos_window;
 pub(crate) mod native_menu;
 mod project_actions;
 mod project_column;
 mod project_column_actions;
 mod project_editor;
-mod quick_input;
-mod quick_pick;
 mod runtime_actions;
 mod scroll_compat;
 mod settings;
@@ -116,14 +109,12 @@ mod window_actions;
 mod window_shell;
 mod work_scheduler;
 mod workspace;
-mod workspace_review;
 mod workspace_shared;
 mod workspace_stats;
 mod workspace_terminal;
 mod workspace_toolbar;
 mod workspace_views;
 mod worktree_creator;
-mod wsl_actions;
 
 pub use self::app_state::CoduxApp;
 pub(crate) use self::app_state::{active_settings_snapshot, set_active_settings_snapshot};
@@ -150,18 +141,18 @@ use self::{
         publish_child_window_update, publish_settings_update, publish_statistics_settings_update,
     },
     app_helpers::{
-        PROJECT_BADGE_COLORS, defer_codux_app_update, generated_git_branch_name,
-        generated_git_commit_message, generated_project_child_name, git_remote_action_label,
-        join_relative_child_path, normalized_git_action_paths, plural,
+        PROJECT_BADGE_COLORS, defer_codux_app_update,
+        generated_project_child_name,
+        join_relative_child_path, plural,
         project_badge_text_from_name, reordered_ids,
     },
     app_state::{
-        GIT_CREDENTIALS_COMPACT_HEIGHT, GIT_CREDENTIALS_WINDOW_WIDTH, GitOperationCompletion, PendingTerminalClose,
+        PendingTerminalClose,
         ProjectEnvironmentVariableDraft, ProjectSwitchLoad, ProjectSwitchPrimaryLoad,
         ProjectSwitchTaskLoad, ProjectSwitchTerminalLoad, RuntimeActivityTickResult,
-        RuntimeScheduledRefresh, TerminalCloseTarget, WorktreeScopeKey, WorktreeSidebarLoad, WorktreeSwitchLoad, app_git_review, app_now_seconds,
-        current_worktree_scope_key, git_status_tree_key, project_environment_variable_drafts,
-        resize_git_credentials_window, settings_with_active_restart_locked_values,
+        RuntimeScheduledRefresh, TerminalCloseTarget, WorktreeScopeKey, WorktreeSidebarLoad, WorktreeSwitchLoad, app_now_seconds,
+        current_worktree_scope_key, project_environment_variable_drafts,
+        settings_with_active_restart_locked_values,
         worktree_summary_has_rows, worktree_terminal_storage_key,
     },
     formatting::compact_number,
@@ -171,10 +162,9 @@ use self::{
     shell_utils::{shell_quote, terminal_command_text},
     shortcuts::{shortcut_display_from_keystroke, shortcut_matches},
     sidebars::{
-        AssistantPanel, ClipboardFilePayload, FileSidebarView, GitSidebarLabels,
+        AssistantPanel, ClipboardFilePayload, FileSidebarView,
         clipboard_file_payload, current_directory_suffix, file_directory_option,
-        git_clone_window_workspace, git_credentials_window_workspace, git_diff_window_workspace,
-        git_review_file_list, git_review_workspace, parent_relative_directory,
+        parent_relative_directory,
     },
     status_bar::StatusBarView,
     task_column::{
@@ -197,7 +187,7 @@ use self::{
     },
     types::*,
     ui_helpers::{
-        assistant_header_icon_button, column_header, dialog_button_label, dialog_cancel_button,
+        column_header, dialog_button_label, dialog_cancel_button,
         dialog_footer_bar, dialog_primary_button, empty_label,
         header_icon_button_loading, window_close_control,
     },

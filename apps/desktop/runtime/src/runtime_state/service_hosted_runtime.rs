@@ -1,6 +1,5 @@
 #[derive(Clone)]
 enum HostedProjectRuntime {
-    Wsl(Arc<crate::wsl::WslRuntimeClient>),
     Remote(Arc<crate::remote::RemoteController>),
 }
 
@@ -331,50 +330,6 @@ impl RuntimeService {
         Ok(tasks)
     }
 
-    pub fn wsl_distributions(&self) -> Result<Vec<crate::wsl::WslDistribution>, String> {
-        if !self.reload_settings().wsl_enabled {
-            return Ok(Vec::new());
-        }
-        self.wsl_runtimes.distributions()
-    }
-
-    pub fn wsl_distribution_catalog(&self) -> Result<crate::wsl::WslDistributionCatalog, String> {
-        self.require_wsl_enabled()?;
-        self.wsl_runtimes.catalog()
-    }
-
-    pub fn install_wsl_distribution_with_progress(
-        &self,
-        distribution: &str,
-        progress: impl Fn(crate::wsl::WslInstallProgress) + Send + Sync + 'static,
-    ) -> Result<(), String> {
-        self.require_wsl_enabled()?;
-        let version = env!("CARGO_PKG_VERSION").to_string();
-        self.wsl_runtimes.install_distribution_with_progress(
-            distribution,
-            &version,
-            progress,
-        )
-    }
-
-    pub fn install_wsl_runtime_with_progress(
-        &self,
-        distribution: &str,
-        progress: impl Fn(crate::wsl::WslInstallProgress) + Send + Sync + 'static,
-    ) -> Result<(), String> {
-        self.require_wsl_enabled()?;
-        let version = env!("CARGO_PKG_VERSION").to_string();
-        self.wsl_runtimes
-            .install_runtime_with_progress(distribution, &version, progress)
-    }
-
-    fn require_wsl_enabled(&self) -> Result<(), String> {
-        self.reload_settings()
-            .wsl_enabled
-            .then_some(())
-            .ok_or_else(|| "WSL integration is disabled in Settings".to_string())
-    }
-
     pub fn browse_runtime_directory(
         &self,
         target: &ProjectRuntimeTarget,
@@ -472,14 +427,8 @@ impl RuntimeService {
     ) -> Result<Option<Arc<dyn crate::runtime_terminal::RuntimeTerminalController>>, String> {
         match target {
             ProjectRuntimeTarget::Local => Ok(None),
-            ProjectRuntimeTarget::Wsl { distribution } => {
-                self.require_wsl_enabled()?;
-                self.wsl_runtimes.client_for(distribution).map(|client| {
-                    Some(
-                        client
-                            as Arc<dyn crate::runtime_terminal::RuntimeTerminalController>,
-                    )
-                })
+            ProjectRuntimeTarget::Wsl { .. } => {
+                Err("WSL integration has been removed".to_string())
             }
             ProjectRuntimeTarget::Remote { device_id } => self
                 .remote_controller_for_device_blocking(device_id)
@@ -498,11 +447,8 @@ impl RuntimeService {
     ) -> Result<Option<Arc<dyn crate::runtime_terminal::RuntimeTerminalController>>, String> {
         match target {
             ProjectRuntimeTarget::Local => Ok(None),
-            ProjectRuntimeTarget::Wsl { distribution } => {
-                self.require_wsl_enabled()?;
-                Ok(self.wsl_runtimes.current_client(distribution).map(|client| {
-                    client as Arc<dyn crate::runtime_terminal::RuntimeTerminalController>
-                }))
+            ProjectRuntimeTarget::Wsl { .. } => {
+                Err("WSL integration has been removed".to_string())
             }
             ProjectRuntimeTarget::Remote { device_id } => self
                 .remote_controllers
@@ -528,11 +474,9 @@ impl RuntimeService {
         };
         match target {
             ProjectRuntimeTarget::Local => None,
-            ProjectRuntimeTarget::Wsl { distribution } => Some(self.require_wsl_enabled().and_then(
-                |_| self.wsl_runtimes
-                    .client_for(&distribution)
-                    .map(HostedProjectRuntime::Wsl),
-            )),
+            ProjectRuntimeTarget::Wsl { .. } => {
+                Some(Err("WSL integration has been removed".to_string()))
+            }
             ProjectRuntimeTarget::Remote { device_id } => Some(
                 self.remote_controllers
                     .controller_for(&device_id)
@@ -577,11 +521,9 @@ impl RuntimeService {
         };
         match target {
             ProjectRuntimeTarget::Local => None,
-            ProjectRuntimeTarget::Wsl { distribution } => Some(self.require_wsl_enabled().and_then(
-                |_| self.wsl_runtimes
-                    .client_for(&distribution)
-                    .map(HostedProjectRuntime::Wsl),
-            )),
+            ProjectRuntimeTarget::Wsl { .. } => {
+                Some(Err("WSL integration has been removed".to_string()))
+            }
             ProjectRuntimeTarget::Remote { device_id } => Some(
                 self.remote_controllers
                     .controller_for_blocking(&device_id, REMOTE_CONNECT_TIMEOUT)
@@ -596,12 +538,8 @@ impl RuntimeService {
     ) -> Result<Option<HostedProjectRuntime>, String> {
         match target {
             ProjectRuntimeTarget::Local => Ok(None),
-            ProjectRuntimeTarget::Wsl { distribution } => {
-                self.require_wsl_enabled()?;
-                self.wsl_runtimes
-                    .client_for(distribution)
-                    .map(HostedProjectRuntime::Wsl)
-                    .map(Some)
+            ProjectRuntimeTarget::Wsl { .. } => {
+                Err("WSL integration has been removed".to_string())
             }
             ProjectRuntimeTarget::Remote { device_id } => self
                 .remote_controllers
@@ -687,38 +625,13 @@ impl HostedProjectRuntime {
         project: &AIHistoryProjectRequest,
         refresh: bool,
     ) -> Result<AIHistoryProjectState, String> {
-        match self {
-            Self::Wsl(client) => client
-                .request(
-                    "ai.state",
-                    json!({
-                        "projectId": project.id,
-                        "projectName": project.name,
-                        "projectPath": project.path,
-                        "refresh": refresh,
-                    }),
-                )
-                .and_then(|value| {
-                    serde_json::from_value(value).map_err(|error| error.to_string())
-                }),
-            Self::Remote(controller) => controller.ai_state(
-                &project.id,
-                &project.name,
-                &project.path,
-                refresh,
-            ),
-        }
+        let Self::Remote(controller) = self;
+        controller.ai_state(&project.id, &project.name, &project.path, refresh)
     }
 
     fn ai_session(&self, op: &str, args: Value) -> Result<Value, String> {
-        match self {
-            Self::Wsl(client) => {
-                let mut params = args.as_object().cloned().unwrap_or_default();
-                params.insert("op".to_string(), op.into());
-                client.request("ai.session", Value::Object(params))
-            }
-            Self::Remote(controller) => controller.ai_session(op, args),
-        }
+        let Self::Remote(controller) = self;
+        controller.ai_session(op, args)
     }
 
     fn session_state(
@@ -741,120 +654,58 @@ impl HostedProjectRuntime {
     }
 
     fn file_list(&self, path: &str, purpose: Option<&str>) -> Result<Value, String> {
-        match self {
-            Self::Wsl(client) => client.request(
-                "file.list",
-                json!({ "path": path, "purpose": purpose }),
-            ),
-            Self::Remote(controller) => controller.file_list(Some(path), purpose),
-        }
+        let Self::Remote(controller) = self;
+        controller.file_list(Some(path), purpose)
     }
 
     fn write_file(&self, path: &str, content: &str) -> Result<(), String> {
-        match self {
-            Self::Wsl(client) => client
-                .request("file.write", json!({ "path": path, "content": content }))
-                .map(|_| ()),
-            Self::Remote(controller) => controller.write_file(path, content).map(|_| ()),
-        }
+        let Self::Remote(controller) = self;
+        controller.write_file(path, content).map(|_| ())
     }
 
     fn create_directory(&self, path: &str) -> Result<(), String> {
-        match self {
-            Self::Wsl(client) => client
-                .request("file.mkdir", json!({ "path": path }))
-                .map(|_| ()),
-            Self::Remote(controller) => controller.create_directory(path).map(|_| ()),
-        }
+        let Self::Remote(controller) = self;
+        controller.create_directory(path).map(|_| ())
     }
 
     fn delete_path(&self, path: &str) -> Result<(), String> {
-        match self {
-            Self::Wsl(client) => client
-                .request("file.delete", json!({ "path": path }))
-                .map(|_| ()),
-            Self::Remote(controller) => controller.delete_path(path).map(|_| ()),
-        }
+        let Self::Remote(controller) = self;
+        controller.delete_path(path).map(|_| ())
     }
 
     fn rename_path(&self, path: &str, new_path: &str) -> Result<(), String> {
-        match self {
-            Self::Wsl(client) => client
-                .request(
-                    "file.rename",
-                    json!({ "path": path, "newPath": new_path }),
-                )
-                .map(|_| ()),
-            Self::Remote(controller) => controller.rename_path(path, new_path).map(|_| ()),
-        }
+        let Self::Remote(controller) = self;
+        controller.rename_path(path, new_path).map(|_| ())
     }
 
     fn copy_path(&self, path: &str, target_dir: &str) -> Result<String, String> {
-        match self {
-            Self::Wsl(client) => client
-                .request(
-                    "file.copy",
-                    json!({ "path": path, "targetDir": target_dir }),
-                )
-                .and_then(result_path),
-            Self::Remote(controller) => controller.copy_path(path, target_dir),
-        }
+        let Self::Remote(controller) = self;
+        controller.copy_path(path, target_dir)
     }
 
     fn move_path(&self, path: &str, target_dir: &str, overwrite: bool) -> Result<String, String> {
-        match self {
-            Self::Wsl(client) => client
-                .request(
-                    "file.move",
-                    json!({ "path": path, "targetDir": target_dir, "overwrite": overwrite }),
-                )
-                .and_then(result_path),
-            Self::Remote(controller) => controller.move_path(path, target_dir, overwrite),
-        }
+        let Self::Remote(controller) = self;
+        controller.move_path(path, target_dir, overwrite)
     }
 
     fn read_file(&self, path: &str) -> Result<Value, String> {
-        match self {
-            Self::Wsl(client) => client.request("file.read", json!({ "path": path })),
-            Self::Remote(controller) => controller.read_file(path),
-        }
+        let Self::Remote(controller) = self;
+        controller.read_file(path)
     }
 
     fn read_file_bytes(&self, path: &str) -> Result<Vec<u8>, String> {
-        match self {
-            Self::Wsl(client) => client
-                .request("file.readBytes", json!({ "path": path }))
-                .and_then(|value| decode_bytes(&value)),
-            Self::Remote(controller) => controller.read_file_bytes(path),
-        }
+        let Self::Remote(controller) = self;
+        controller.read_file_bytes(path)
     }
 
     fn write_bytes(&self, directory: &str, name: &str, bytes: &[u8]) -> Result<String, String> {
-        match self {
-            Self::Wsl(client) => {
-                use base64::Engine;
-                client
-                    .request(
-                        "file.writeBytes",
-                        json!({
-                            "directory": directory,
-                            "name": name,
-                            "bytes": base64::engine::general_purpose::STANDARD.encode(bytes),
-                        }),
-                    )
-                    .and_then(result_path)
-            }
-            Self::Remote(controller) => controller.write_bytes(directory, name, bytes),
-        }
+        let Self::Remote(controller) = self;
+        controller.write_bytes(directory, name, bytes)
     }
 
     fn git_status(&self, project_id: &str, project_path: &str) -> Result<Value, String> {
-        match self {
-            Self::Wsl(client) => {
-                client.request("git.status", json!({ "projectPath": project_path }))
-            }
-            Self::Remote(controller) => controller.git_status(project_id, project_path),
-        }
+        let Self::Remote(controller) = self;
+        controller.git_status(project_id, project_path)
     }
 
     fn git_invoke(
@@ -864,15 +715,8 @@ impl HostedProjectRuntime {
         op: &str,
         args: Value,
     ) -> Result<crate::git::GitSummary, String> {
-        let value = match self {
-            Self::Wsl(client) => client.request(
-                "git.invoke",
-                json!({ "projectPath": project_path, "op": op, "args": args }),
-            ),
-            Self::Remote(controller) => {
-                controller.git_invoke(project_id, op, project_path, args)
-            }
-        }?;
+        let Self::Remote(controller) = self;
+        let value = controller.git_invoke(project_id, op, project_path, args)?;
         git_summary_from_payload(&value)
     }
 
@@ -883,23 +727,13 @@ impl HostedProjectRuntime {
         op: &str,
         args: Value,
     ) -> Result<Value, String> {
-        match self {
-            Self::Wsl(client) => client.request(
-                "git.read",
-                json!({ "projectPath": project_path, "op": op, "args": args }),
-            ),
-            Self::Remote(controller) => controller.git_read(project_id, op, project_path, args),
-        }
+        let Self::Remote(controller) = self;
+        controller.git_read(project_id, op, project_path, args)
     }
 
     fn worktree_list(&self, project_id: &str, project_path: &str) -> Result<Value, String> {
-        match self {
-            Self::Wsl(client) => client.request(
-                "worktree.list",
-                json!({ "projectId": project_id, "projectPath": project_path }),
-            ),
-            Self::Remote(controller) => controller.worktree_list(project_id, project_path),
-        }
+        let Self::Remote(controller) = self;
+        controller.worktree_list(project_id, project_path)
     }
 
     fn worktree_create(
@@ -910,25 +744,8 @@ impl HostedProjectRuntime {
         base_branch: Option<&str>,
         task_title: Option<&str>,
     ) -> Result<Value, String> {
-        match self {
-            Self::Wsl(client) => client.request(
-                "worktree.create",
-                json!({
-                    "projectId": project_id,
-                    "projectPath": project_path,
-                    "branchName": branch_name,
-                    "baseBranch": base_branch,
-                    "taskTitle": task_title,
-                }),
-            ),
-            Self::Remote(controller) => controller.worktree_create(
-                project_id,
-                project_path,
-                branch_name,
-                base_branch,
-                task_title,
-            ),
-        }
+        let Self::Remote(controller) = self;
+        controller.worktree_create(project_id, project_path, branch_name, base_branch, task_title)
     }
 
     fn worktree_remove(
@@ -938,23 +755,8 @@ impl HostedProjectRuntime {
         worktree_path: &str,
         remove_branch: bool,
     ) -> Result<Value, String> {
-        match self {
-            Self::Wsl(client) => client.request(
-                "worktree.remove",
-                json!({
-                    "projectId": project_id,
-                    "projectPath": project_path,
-                    "worktreePath": worktree_path,
-                    "removeBranch": remove_branch,
-                }),
-            ),
-            Self::Remote(controller) => controller.worktree_remove(
-                project_id,
-                project_path,
-                worktree_path,
-                remove_branch,
-            ),
-        }
+        let Self::Remote(controller) = self;
+        controller.worktree_remove(project_id, project_path, worktree_path, remove_branch)
     }
 
     fn worktree_merge(
@@ -965,45 +767,9 @@ impl HostedProjectRuntime {
         base_branch: Option<&str>,
         remove_branch: bool,
     ) -> Result<Value, String> {
-        match self {
-            Self::Wsl(client) => client.request(
-                "worktree.merge",
-                json!({
-                    "projectId": project_id,
-                    "projectPath": project_path,
-                    "worktreePath": worktree_path,
-                    "baseBranch": base_branch,
-                    "removeBranch": remove_branch,
-                }),
-            ),
-            Self::Remote(controller) => controller.worktree_merge(
-                project_id,
-                project_path,
-                worktree_path,
-                base_branch,
-                remove_branch,
-            ),
-        }
+        let Self::Remote(controller) = self;
+        controller.worktree_merge(project_id, project_path, worktree_path, base_branch, remove_branch)
     }
-}
-
-fn result_path(value: Value) -> Result<String, String> {
-    value
-        .get("path")
-        .and_then(Value::as_str)
-        .map(str::to_string)
-        .ok_or_else(|| "Hosted runtime did not return a path".to_string())
-}
-
-fn decode_bytes(value: &Value) -> Result<Vec<u8>, String> {
-    use base64::Engine;
-    let encoded = value
-        .get("bytes")
-        .and_then(Value::as_str)
-        .ok_or_else(|| "Hosted runtime did not return file bytes".to_string())?;
-    base64::engine::general_purpose::STANDARD
-        .decode(encoded)
-        .map_err(|error| error.to_string())
 }
 
 fn hosted_relative_path(project_path: &str, absolute: &str) -> String {
@@ -1297,32 +1063,6 @@ mod hosted_runtime_payload_tests {
         )
         .expect("write state");
         (RuntimeService::new(support_dir.clone()), support_dir)
-    }
-
-    #[test]
-    fn disabled_wsl_integration_rejects_runtime_access_before_platform_launch() {
-        let support_dir = std::env::temp_dir().join(format!(
-            "codux-wsl-disabled-{}",
-            std::process::id()
-        ));
-        std::fs::create_dir_all(&support_dir).expect("create support directory");
-        std::fs::write(
-            support_dir.join("settings.json"),
-            serde_json::to_vec(&json!({ "wslEnabled": false })).expect("settings json"),
-        )
-        .expect("write settings");
-        let service = RuntimeService::new(support_dir.clone());
-
-        assert!(service.wsl_distributions().unwrap().is_empty());
-        let error = service
-            .terminal_controller_for_target_blocking(&ProjectRuntimeTarget::Wsl {
-                distribution: "Ubuntu".to_string(),
-            })
-            .err()
-            .expect("disabled WSL should reject terminal access");
-        assert_eq!(error, "WSL integration is disabled in Settings");
-
-        std::fs::remove_dir_all(support_dir).ok();
     }
 
     #[test]

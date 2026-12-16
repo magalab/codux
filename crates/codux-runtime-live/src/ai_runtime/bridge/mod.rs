@@ -45,10 +45,6 @@ pub struct AIRuntimeHookConfigStatus {
     pub codex: AIRuntimeToolHookConfigStatus,
     pub claude: AIRuntimeToolHookConfigStatus,
     pub opencode: AIRuntimeToolHookConfigStatus,
-    pub mimo: AIRuntimeToolHookConfigStatus,
-    pub kiro: AIRuntimeToolHookConfigStatus,
-    pub codewhale: AIRuntimeToolHookConfigStatus,
-    pub kimi: AIRuntimeToolHookConfigStatus,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -273,13 +269,7 @@ impl AIRuntimeBridge {
         let status = hook_config_status_in(&self.root_dir.join("scripts").join("wrappers"));
         super::runtime_log_line(
             "runtime-hooks",
-            &format!(
-                "{phase} opencode={} mimo={} codewhale={} codewhale_missing={}",
-                status.opencode.configured,
-                status.mimo.configured,
-                status.codewhale.configured,
-                status.codewhale.missing.join("|")
-            ),
+            &format!("{phase} opencode={}", status.opencode.configured),
         );
     }
 }
