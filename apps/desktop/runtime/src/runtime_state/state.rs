@@ -18,7 +18,6 @@ impl RuntimeState {
             .map(|path| load_file_entries(path, None))
             .unwrap_or_default();
         let ai_global_history = load_global_ai_history(&support_dir);
-        let daily_level = build_daily_level(&ai_global_history);
         let ai_history = selected_path
             .map(|path| load_ai_history(&support_dir, path))
             .unwrap_or_default();
@@ -37,13 +36,6 @@ impl RuntimeState {
             "active",
         );
         let notifications = load_notifications(&support_dir);
-        let runtime_root = RuntimeInventory::load().root;
-        let ssh = load_ssh(&support_dir, runtime_root.clone());
-        let db = load_db(
-            &support_dir,
-            runtime_root,
-            selected_project.as_ref().map(|project| project.id.as_str()),
-        );
         let worktrees = load_worktrees_from_state(
             &support_dir,
             selected_project.as_ref().map(|project| project.id.as_str()),
@@ -70,8 +62,6 @@ impl RuntimeState {
             &settings.statistics_mode,
         );
         let remote = load_remote(&support_dir);
-        let power = PowerService::new().summary(&settings.sleep_mode);
-        let performance = load_performance();
         let tool_permissions = load_tool_permissions(&support_dir);
 
         Self {
@@ -83,7 +73,6 @@ impl RuntimeState {
             git_review,
             files,
             ai_global_history,
-            daily_level,
             ai_history,
             ai_history_stats,
             ai_history_stats_fingerprint: 0,
@@ -91,8 +80,6 @@ impl RuntimeState {
             memory,
             memory_manager,
             notifications,
-            ssh,
-            db,
             worktrees,
             terminal_layout,
             terminal_runtime,
@@ -102,8 +89,6 @@ impl RuntimeState {
             ai_runtime_state,
             remote_ai_current_sessions: Vec::new(),
             remote,
-            power,
-            performance,
             tool_permissions,
         }
     }
@@ -138,11 +123,6 @@ impl RuntimeState {
             "active",
         );
         self.notifications = load_notifications(&self.support_dir);
-        self.db = load_db(
-            &self.support_dir,
-            RuntimeInventory::load().root,
-            Some(&project.id),
-        );
         self.worktrees = load_worktrees_from_state(
             &self.support_dir,
             Some(&project.id),
@@ -159,8 +139,6 @@ impl RuntimeState {
         self.ai_runtime_state = load_ai_runtime_state(&self.support_dir, &self.runtime_events);
         self.remote_ai_current_sessions.clear();
         self.refresh_ai_history_stats();
-        self.power = PowerService::new().summary(&self.settings.sleep_mode);
-        self.performance = load_performance();
         self.tool_permissions = load_tool_permissions(&self.support_dir);
     }
 
@@ -202,12 +180,7 @@ impl RuntimeState {
 
     pub fn set_ai_global_history(&mut self, history: AIGlobalHistorySummary) {
         self.ai_global_history = history;
-        self.daily_level = build_daily_level(&self.ai_global_history);
     }
-}
-
-fn build_daily_level(global_history: &AIGlobalHistorySummary) -> AIHistoryDailyLevelView {
-    crate::ai_history::daily_level_view(global_history.today_total_tokens)
 }
 
 fn ai_history_geometry_fingerprint(history: &AIHistorySummary, statistics_mode: &str) -> u64 {

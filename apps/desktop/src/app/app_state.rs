@@ -259,8 +259,6 @@ pub struct CoduxApp {
     pub(in crate::app) memory_manager_refreshing: bool,
     pub(in crate::app) memory_manager_refresh_generation: u64,
     pub(in crate::app) memory_project_profile_refreshing: bool,
-    pub(in crate::app) performance_refresh_in_flight: bool,
-    pub(in crate::app) pending_performance_refresh: Option<PerformanceSummary>,
     pub(in crate::app) today_level_day_start: f64,
     pub(in crate::app) active_settings_pane: SettingsPane,
     pub(in crate::app) memory_manager_tab: MemoryManagerTab,
@@ -347,10 +345,6 @@ pub struct CoduxApp {
     pub(in crate::app) workspace_assistant_view:
         Option<gpui::Entity<workspace_views::WorkspaceAssistantView>>,
     pub(in crate::app) ai_stats_sidebar_view: Option<gpui::Entity<sidebars::AIStatsSidebarView>>,
-    pub(in crate::app) server_info_sidebar_view:
-        Option<gpui::Entity<sidebars::ServerInfoSidebarView>>,
-    pub(in crate::app) ssh_sidebar_view: Option<gpui::Entity<sidebars::SshSidebarView>>,
-    pub(in crate::app) db_sidebar_view: Option<gpui::Entity<sidebars::DbSidebarView>>,
     pub(in crate::app) git_sidebar_view: Option<gpui::Entity<sidebars::GitSidebarView>>,
     pub(in crate::app) git_files_panel_view: Option<gpui::Entity<sidebars::GitFilesPanelView>>,
     pub(in crate::app) git_history_panel_view: Option<gpui::Entity<sidebars::GitHistoryPanelView>>,
@@ -470,7 +464,6 @@ pub(in crate::app) struct RuntimeActivityTickResult {
 
     pub(in crate::app) ai_activity_changed: bool,
     pub(in crate::app) memory_events: usize,
-    pub(in crate::app) dock_badge_count: Option<i64>,
     pub(in crate::app) changed: bool,
     #[allow(dead_code)]
     pub(in crate::app) ai_state_error: Option<String>,

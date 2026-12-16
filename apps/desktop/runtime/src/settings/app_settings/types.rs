@@ -67,6 +67,8 @@ pub struct AppSettings {
     pub developer_hud: bool,
     #[serde(default = "default_developer_refresh")]
     pub developer_refresh: String,
+    #[serde(default)]
+    pub custom_open_applications: Vec<crate::project_open::CustomOpenApplication>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

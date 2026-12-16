@@ -225,74 +225,6 @@ impl CoduxApp {
         self.invalidate_project_management(cx);
     }
 
-    pub(in crate::app) fn open_remote_project_web_url(
-        &mut self,
-        device_id: String,
-        url: String,
-        title: String,
-        cx: &mut Context<Self>,
-    ) {
-        match self.runtime_service.open_host_browser_url(&device_id, &url) {
-            Ok(opened) => {
-                match self.runtime_service.open_url_with_http_proxy(
-                    &opened.original_url,
-                    &opened.proxy_host,
-                    opened.proxy_port,
-                ) {
-                    Ok(()) => {
-                        self.status_message =
-                            format!("opened through web tunnel: {}", opened.original_url);
-                    }
-                    Err(error) => {
-                        self.status_message = "failed to open web tunnel".to_string();
-                        self.show_system_error_alert(title, error, cx);
-                    }
-                }
-            }
-            Err(error) => {
-                self.status_message = "web tunnel unavailable".to_string();
-                self.show_system_error_alert(title, error, cx);
-            }
-        }
-        self.invalidate_status_bar(cx);
-    }
-
-    pub(in crate::app) fn open_remote_project_browser_session(
-        &mut self,
-        device_id: String,
-        cx: &mut Context<Self>,
-    ) {
-        let locale = locale_from_language_setting(&self.state.settings.language);
-        let title = translate(
-            &locale,
-            "workspace.web_tunnel.browser.open",
-            "Open Web Tunnel Browser",
-        );
-        match self.runtime_service.open_host_browser_session(&device_id) {
-            Ok(opened) => {
-                match self.runtime_service.open_url_with_http_proxy(
-                    &opened.original_url,
-                    &opened.proxy_host,
-                    opened.proxy_port,
-                ) {
-                    Ok(()) => {
-                        self.status_message =
-                            format!("opened web tunnel browser: {}", opened.original_url);
-                    }
-                    Err(error) => {
-                        self.status_message = "failed to open web tunnel browser".to_string();
-                        self.show_system_error_alert(title.clone(), error, cx);
-                    }
-                }
-            }
-            Err(error) => {
-                self.status_message = "web tunnel unavailable".to_string();
-                self.show_system_error_alert(title, error, cx);
-            }
-        }
-        self.invalidate_status_bar(cx);
-    }
-
     pub(in crate::app) fn open_project_folder_from_dialog(
         &mut self,
         window: &mut Window,
@@ -368,7 +300,6 @@ impl CoduxApp {
                 } else {
                     self.normalize_selected_ai_session();
                     self.normalize_selected_runtime_session();
-                    self.normalize_selected_ssh_profile();
                     self.sync_project_list_state(cx);
                 }
                 self.status_message = format!("project added/selected: {project_id}");
@@ -517,7 +448,6 @@ impl CoduxApp {
                         app.prune_worktree_scoped_caches();
                         app.normalize_selected_ai_session();
                         app.normalize_selected_runtime_session();
-                        app.normalize_selected_ssh_profile();
                         app.sync_project_list_state(cx);
                         app.status_message = match next_project_id {
                             Some(next_project_id) => {

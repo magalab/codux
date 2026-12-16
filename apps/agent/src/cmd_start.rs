@@ -3,7 +3,14 @@
 //! the background (used by `qrcode`/`link` auto-start and the service).
 
 use crate::config_store::CoduxConfig;
-use crate::{host, logo, paths, runstate};
+use crate::{host, paths, runstate};
+
+const LOGO: &str = r#"
+   ___  ___  ___  _   ___  __
+  / __|/ _ \|   \| | | \ \/ /
+ | (__| (_) | |) | |_| |>  <
+  \___|\___/|___/ \___//_/\_\
+"#;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -27,7 +34,8 @@ pub fn run(detach: bool) -> Result<(), String> {
 }
 
 fn run_foreground(config: CoduxConfig) -> Result<(), String> {
-    logo::print_banner(VERSION);
+    print!("{LOGO}");
+    println!("  headless host · v{VERSION}\n");
     let _lock = runstate::acquire_instance_lock()?;
     println!(
         "start time: {}",
@@ -58,9 +66,6 @@ fn print_already_running() {
     if let Some(status) = runstate::read_status() {
         println!("  started: {}", status.started_at);
         println!("  device:  {}", status.device_name);
-        if !status.web_test_url.is_empty() {
-            println!("  web:     {}", status.web_test_url);
-        }
     }
     if let Ok(exe) = std::env::current_exe() {
         println!("  binary:  {}", exe.display());

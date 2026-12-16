@@ -1,22 +1,17 @@
 use super::*;
 
 mod ai;
-mod db;
 mod files;
 mod git;
-mod server_info;
-mod ssh;
 
 use ai::ai_stats_sidebar;
 pub(in crate::app) use ai::{MemoryManagerWindowInput, memory_manager_window_workspace};
-pub(in crate::app) use db::db_section;
 pub(in crate::app) use files::{
     ClipboardFilePayload, FileSidebarKeyAction, FileTreeRowsInput, clipboard_file_payload,
     file_tree_rows,
 };
 pub(in crate::app) use files::{FileTreeRow, file_section};
 pub(in crate::app) use git::{GitSectionInput, git_section};
-pub(in crate::app) use ssh::ssh_section;
 
 pub(in crate::app) use files::{
     current_directory_suffix, file_directory_option, parent_relative_directory,
@@ -26,14 +21,10 @@ pub(in crate::app) use git::{
     build_git_review_derived_rows, git_clone_window_workspace, git_credentials_window_workspace,
     git_diff_window_workspace, git_review_file_list, git_review_workspace,
 };
-pub(in crate::app) use server_info::ServerInfoSidebarView;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum AssistantPanel {
     AIStats,
-    ServerInfo,
-    Ssh,
-    DB,
     FileManager,
     Git,
 }
@@ -99,182 +90,6 @@ impl CoduxApp {
             language: self.state.settings.language.clone(),
             stats_fingerprint: ai_history_stats_fingerprint(&self.state.ai_history_stats),
             refreshing: self.ai_history_refreshing,
-        }
-    }
-
-    pub(in crate::app) fn server_info_sidebar_view(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) -> gpui::Entity<ServerInfoSidebarView> {
-        let snapshot = self.server_info_sidebar_snapshot();
-        if let Some(view) = &self.server_info_sidebar_view {
-            view.update(cx, |view, cx| {
-                view.set_snapshot(snapshot, cx);
-                view.ensure_polling(cx);
-            });
-            return view.clone();
-        }
-        let app_entity = cx.entity();
-        let view = cx.new(|cx| {
-            let mut view = ServerInfoSidebarView::new(app_entity, snapshot);
-            view.ensure_polling(cx);
-            view
-        });
-        self.server_info_sidebar_view = Some(view.clone());
-        view
-    }
-
-    pub(in crate::app) fn refresh_server_info_panel(&mut self, cx: &mut Context<Self>) {
-        if let Some(view) = &self.server_info_sidebar_view {
-            view.update(cx, |view, cx| view.restart_polling(cx));
-        }
-    }
-
-    fn server_info_sidebar_snapshot(&self) -> server_info::ServerInfoSidebarSnapshot {
-        server_info::ServerInfoSidebarSnapshot {
-            language: self.state.settings.language.clone(),
-            target: self
-                .state
-                .selected_project
-                .as_ref()
-                .and_then(|project| project.remote_device_id().map(str::to_string))
-                .map(server_info::ServerInfoTarget::Remote)
-                .unwrap_or(server_info::ServerInfoTarget::Local),
-        }
-    }
-}
-
-#[derive(Clone, PartialEq)]
-pub(in crate::app) struct SshSidebarSnapshot {
-    profiles_fingerprint: u64,
-    selected_profile_id: Option<String>,
-    language: String,
-}
-
-pub(in crate::app) struct SshSidebarView {
-    app_entity: gpui::Entity<CoduxApp>,
-    snapshot: SshSidebarSnapshot,
-}
-
-impl SshSidebarView {
-    fn set_snapshot(&mut self, snapshot: SshSidebarSnapshot, cx: &mut Context<Self>) {
-        if self.snapshot == snapshot {
-            return;
-        }
-        self.snapshot = snapshot;
-        cx.notify();
-    }
-}
-
-impl Render for SshSidebarView {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let app_entity = self.app_entity.clone();
-        app_entity.update(cx, |app, cx| {
-            ssh_section(
-                &app.state.ssh,
-                app.selected_ssh_profile_id.as_deref(),
-                app.ssh_scroll_handle.clone(),
-                &app.state.settings.language,
-                window,
-                cx,
-            )
-            .into_any_element()
-        })
-    }
-}
-
-impl CoduxApp {
-    pub(in crate::app) fn ssh_sidebar_view(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) -> gpui::Entity<SshSidebarView> {
-        let snapshot = self.ssh_sidebar_snapshot();
-        if let Some(view) = &self.ssh_sidebar_view {
-            view.update(cx, |view, cx| view.set_snapshot(snapshot, cx));
-            return view.clone();
-        }
-        let app_entity = cx.entity();
-        let view = cx.new(|_| SshSidebarView {
-            app_entity,
-            snapshot,
-        });
-        self.ssh_sidebar_view = Some(view.clone());
-        view
-    }
-
-    fn ssh_sidebar_snapshot(&self) -> SshSidebarSnapshot {
-        SshSidebarSnapshot {
-            profiles_fingerprint: ssh_fingerprint(&self.state.ssh),
-            selected_profile_id: self.selected_ssh_profile_id.clone(),
-            language: self.state.settings.language.clone(),
-        }
-    }
-}
-
-#[derive(Clone, PartialEq)]
-pub(in crate::app) struct DbSidebarSnapshot {
-    profiles_fingerprint: u64,
-    selected_profile_id: Option<String>,
-    language: String,
-    project_id: Option<String>,
-}
-
-pub(in crate::app) struct DbSidebarView {
-    app_entity: gpui::Entity<CoduxApp>,
-    snapshot: DbSidebarSnapshot,
-}
-
-impl DbSidebarView {
-    fn set_snapshot(&mut self, snapshot: DbSidebarSnapshot, cx: &mut Context<Self>) {
-        if self.snapshot == snapshot {
-            return;
-        }
-        self.snapshot = snapshot;
-        cx.notify();
-    }
-}
-
-impl Render for DbSidebarView {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let app_entity = self.app_entity.clone();
-        app_entity.update(cx, |app, cx| {
-            db_section(
-                &app.state.db,
-                app.selected_db_profile_id.as_deref(),
-                &app.state.settings.language,
-                window,
-                cx,
-            )
-            .into_any_element()
-        })
-    }
-}
-
-impl CoduxApp {
-    pub(in crate::app) fn db_sidebar_view(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) -> gpui::Entity<DbSidebarView> {
-        let snapshot = self.db_sidebar_snapshot();
-        if let Some(view) = &self.db_sidebar_view {
-            view.update(cx, |view, cx| view.set_snapshot(snapshot, cx));
-            return view.clone();
-        }
-        let app_entity = cx.entity();
-        let view = cx.new(|_| DbSidebarView {
-            app_entity,
-            snapshot,
-        });
-        self.db_sidebar_view = Some(view.clone());
-        view
-    }
-
-    fn db_sidebar_snapshot(&self) -> DbSidebarSnapshot {
-        DbSidebarSnapshot {
-            profiles_fingerprint: db_fingerprint(&self.state.db),
-            selected_profile_id: self.selected_db_profile_id.clone(),
-            language: self.state.settings.language.clone(),
-            project_id: self.state.db.project_id.clone(),
         }
     }
 }
@@ -429,48 +244,6 @@ fn rank_row_fingerprints(
         .iter()
         .map(|item| (item.label.clone(), item.value, item.percent.to_bits()))
         .collect()
-}
-
-fn ssh_fingerprint(ssh: &SSHSummary) -> u64 {
-    hash_sidebar_value(&(
-        ssh.wrapper_available,
-        ssh.profiles
-            .iter()
-            .map(|profile| {
-                (
-                    profile.id.clone(),
-                    profile.name.clone(),
-                    profile.endpoint.clone(),
-                    profile.credential_kind.clone(),
-                    profile.updated_at,
-                )
-            })
-            .collect::<Vec<_>>(),
-        ssh.error.clone(),
-    ))
-}
-
-fn db_fingerprint(db: &DBSummary) -> u64 {
-    hash_sidebar_value(&(
-        db.project_id.clone(),
-        db.wrapper_available,
-        db.profiles
-            .iter()
-            .map(|profile| {
-                (
-                    profile.id.clone(),
-                    profile.project_id.clone(),
-                    profile.name.clone(),
-                    profile.engine.clone(),
-                    profile.endpoint.clone(),
-                    profile.database.clone(),
-                    profile.read_only,
-                    profile.updated_at,
-                )
-            })
-            .collect::<Vec<_>>(),
-        db.error.clone(),
-    ))
 }
 
 fn git_fingerprint(git: &GitSummary) -> u64 {

@@ -17,9 +17,9 @@ use codux_runtime::{
     update::UpdateSummary,
 };
 use gpui::{
-    AnyElement, AppContext, Context, InteractiveElement, IntoElement, ObjectFit, ParentElement,
-    Pixels, Rems, SharedString, StatefulInteractiveElement, Styled, StyledImage, Window,
-    WindowControlArea, div, img, prelude::FluentBuilder as _, px, relative, rems,
+    AnyElement, AppContext, Context, InteractiveElement, IntoElement, ParentElement, Pixels, Rems,
+    SharedString, StatefulInteractiveElement, Styled, Window, WindowControlArea, div,
+    prelude::FluentBuilder as _, px, relative, rems,
 };
 use gpui_component::{
     ActiveTheme, Disableable, Icon, Sizable,

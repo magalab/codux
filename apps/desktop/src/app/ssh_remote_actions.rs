@@ -60,13 +60,6 @@ impl CoduxApp {
                 applied += 1;
             }
         }
-        if event.ssh_revision > self.child_window_ssh_seen_revision {
-            self.child_window_ssh_seen_revision = event.ssh_revision;
-            self.state.ssh = self.runtime_service.reload_ssh(self.runtime.root.clone());
-            self.normalize_selected_ssh_profile();
-            self.invalidate_remote_panel(cx);
-            applied += 1;
-        }
         if event.memory_revision > self.child_window_memory_seen_revision {
             self.child_window_memory_seen_revision = event.memory_revision;
             self.state.memory = self.runtime_service.reload_memory(
@@ -87,9 +80,6 @@ impl CoduxApp {
             self.normalize_selected_git_branch();
             self.normalize_selected_ai_session();
             self.normalize_selected_runtime_session();
-            self.normalize_selected_ssh_profile();
-            self.reload_selected_project_db();
-            self.normalize_selected_db_profile();
             self.invalidate_project_management(cx);
             self.invalidate_task_column(cx);
             applied += 1;
@@ -120,365 +110,6 @@ impl CoduxApp {
             applied += 1;
         }
         applied
-    }
-
-    pub(super) fn selected_ssh_profile(&self) -> Option<&SSHProfileSummary> {
-        self.selected_ssh_profile_id
-            .as_deref()
-            .and_then(|id| {
-                self.state
-                    .ssh
-                    .profiles
-                    .iter()
-                    .find(|profile| profile.id == id)
-            })
-            .or_else(|| self.state.ssh.profiles.first())
-    }
-
-    pub(super) fn normalize_selected_ssh_profile(&mut self) {
-        let selected_still_exists = self
-            .selected_ssh_profile_id
-            .as_deref()
-            .map(|id| {
-                self.state
-                    .ssh
-                    .profiles
-                    .iter()
-                    .any(|profile| profile.id == id)
-            })
-            .unwrap_or(false);
-        if !selected_still_exists {
-            self.selected_ssh_profile_id = None;
-        }
-    }
-
-    pub(super) fn select_ssh_profile(
-        &mut self,
-        profile_id: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(profile) = self
-            .state
-            .ssh
-            .profiles
-            .iter()
-            .find(|profile| profile.id == profile_id)
-        else {
-            self.status_message = "SSH profile is no longer available".to_string();
-            self.normalize_selected_ssh_profile();
-            self.invalidate_remote_panel(cx);
-            return;
-        };
-        self.selected_ssh_profile_id = Some(profile.id.clone());
-        self.status_message = format!("selected SSH profile: {}", profile.name);
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn connect_selected_ssh_profile(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if !self.state.ssh.wrapper_available {
-            self.status_message = "codux-ssh wrapper is not available".to_string();
-            self.invalidate_remote_panel(cx);
-            return;
-        }
-        let Some(profile) = self.selected_ssh_profile().cloned() else {
-            self.status_message = "no SSH profile selected".to_string();
-            self.invalidate_remote_panel(cx);
-            return;
-        };
-        match self.runtime_service.ssh_launch_command(profile.id.clone()) {
-            Ok(command) => {
-                self.send_to_active_terminal(&terminal_command_text(&command.command), cx);
-                if let Some(view) = self.active_terminal_view() {
-                    view.read(cx).focus_handle().focus(window, cx);
-                }
-                self.status_message = format!("SSH connect sent: {}", profile.name);
-            }
-            Err(error) => {
-                self.status_message = format!("failed to build SSH launch command: {error}");
-            }
-        }
-        self.sync_project_lifecycle_state(cx);
-        self.invalidate_task_column(cx);
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn apply_ssh_draft(&mut self, profile: SSHConnectionProfile) {
-        self.ssh_draft_id = Some(profile.id);
-        self.ssh_draft_name = profile.name;
-        self.ssh_draft_host = profile.host;
-        self.ssh_draft_port = profile.port.to_string();
-        self.ssh_draft_username = profile.username;
-        self.ssh_draft_credential_kind = profile.credential_kind;
-        self.ssh_draft_private_key_path = profile.private_key_path;
-        self.ssh_draft_password = profile.password.unwrap_or_default();
-        self.ssh_draft_key_passphrase = profile.key_passphrase.unwrap_or_default();
-    }
-
-    pub(super) fn clear_ssh_test_result(&mut self) {
-        self.ssh_test_result = None;
-    }
-
-    fn set_ssh_test_result(&mut self, message: String, ok: bool) {
-        self.ssh_test_result = Some(SSHProfileTestDisplay { message, ok });
-    }
-
-    fn ssh_test_testing_message(&self) -> String {
-        let locale = locale_from_language_setting(&self.state.settings.language);
-        translate(&locale, "ssh.profile.test.testing", "Testing...")
-    }
-
-    pub(super) fn set_ssh_draft_name(
-        &mut self,
-        value: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.ssh_draft_name = value;
-        self.clear_ssh_test_result();
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn set_ssh_draft_host(
-        &mut self,
-        value: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.ssh_draft_host = value;
-        self.clear_ssh_test_result();
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn set_ssh_draft_port(
-        &mut self,
-        value: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.ssh_draft_port = value;
-        self.clear_ssh_test_result();
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn set_ssh_draft_username(
-        &mut self,
-        value: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.ssh_draft_username = value;
-        self.clear_ssh_test_result();
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn set_ssh_draft_credential_kind(
-        &mut self,
-        value: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.ssh_draft_credential_kind = value;
-        self.clear_ssh_test_result();
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn set_ssh_draft_private_key_path(
-        &mut self,
-        value: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.ssh_draft_private_key_path = value;
-        self.clear_ssh_test_result();
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn choose_ssh_private_key_path(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let default_path = self.ssh_draft_private_key_path.trim();
-        let start_path = if default_path.is_empty() {
-            None
-        } else {
-            std::path::Path::new(default_path)
-                .parent()
-                .map(|parent| parent.to_string_lossy().to_string())
-        };
-        self.open_file_picker_window(
-            FilePickerOpenRequest {
-                mode: FilePickerMode::OpenFile,
-                target: FilePickerTarget::SshPrivateKeyPath,
-                runtime_target: ProjectRuntimeTarget::Local,
-                start_path,
-                default_filename: None,
-            },
-            window,
-            cx,
-        );
-    }
-
-    pub(super) fn set_ssh_draft_password(
-        &mut self,
-        value: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.ssh_draft_password = value;
-        self.clear_ssh_test_result();
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn set_ssh_draft_key_passphrase(
-        &mut self,
-        value: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.ssh_draft_key_passphrase = value;
-        self.clear_ssh_test_result();
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn ssh_draft_request(&self) -> Result<SSHProfileUpsertRequest, String> {
-        let port = self
-            .ssh_draft_port
-            .trim()
-            .parse::<u16>()
-            .map_err(|_| "SSH port must be a number from 1 to 65535.".to_string())?;
-        Ok(SSHProfileUpsertRequest {
-            id: self.ssh_draft_id.clone(),
-            name: self.ssh_draft_name.clone(),
-            host: self.ssh_draft_host.clone(),
-            port,
-            username: self.ssh_draft_username.clone(),
-            credential_kind: self.ssh_draft_credential_kind.clone(),
-            private_key_path: Some(self.ssh_draft_private_key_path.clone()),
-            password: Some(self.ssh_draft_password.clone()),
-            key_passphrase: Some(self.ssh_draft_key_passphrase.clone()),
-        })
-    }
-
-    pub(super) fn save_ssh_profile_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let request = match self.ssh_draft_request() {
-            Ok(request) => request,
-            Err(error) => {
-                self.status_message = format!("failed to save SSH profile: {error}");
-                self.invalidate_remote_panel(cx);
-                return;
-            }
-        };
-        let requested_id = request.id.clone();
-        match self.runtime_service.upsert_ssh_profile(request) {
-            Ok(snapshot) => {
-                self.state.ssh = self.runtime_service.reload_ssh(self.runtime.root.clone());
-                self.selected_ssh_profile_id = requested_id.or_else(|| {
-                    snapshot
-                        .profiles
-                        .iter()
-                        .max_by_key(|profile| profile.updated_at)
-                        .map(|profile| profile.id.clone())
-                });
-                self.normalize_selected_ssh_profile();
-                self.ssh_draft_open = false;
-                self.status_message = "SSH profile saved".to_string();
-                publish_ssh_update();
-                publish_child_window_update(ChildWindowUpdateKind::Ssh);
-                if self.window_mode == AppWindowMode::SshProfileEditor {
-                    window.remove_window();
-                }
-            }
-            Err(error) => self.status_message = format!("failed to save SSH profile: {error}"),
-        }
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn delete_selected_ssh_profile(
-        &mut self,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(profile_id) = self
-            .ssh_draft_id
-            .clone()
-            .or_else(|| self.selected_ssh_profile_id.clone())
-        else {
-            self.status_message = "no SSH profile selected".to_string();
-            self.invalidate_remote_panel(cx);
-            return;
-        };
-        match self.runtime_service.delete_ssh_profile(profile_id) {
-            Ok(_) => {
-                self.state.ssh = self.runtime_service.reload_ssh(self.runtime.root.clone());
-                self.normalize_selected_ssh_profile();
-                self.ssh_draft_open = false;
-                self.status_message = "SSH profile deleted".to_string();
-            }
-            Err(error) => self.status_message = format!("failed to delete SSH profile: {error}"),
-        }
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn test_ssh_profile_draft(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        if self.ssh_testing {
-            self.status_message = "SSH test is already running".to_string();
-            self.set_ssh_test_result(self.ssh_test_testing_message(), true);
-            self.invalidate_remote_panel(cx);
-            return;
-        }
-        let request = match self.ssh_draft_request() {
-            Ok(request) => request,
-            Err(error) => {
-                self.set_ssh_test_result(error.clone(), false);
-                self.status_message = format!("SSH test failed: {error}");
-                self.invalidate_remote_panel(cx);
-                return;
-            }
-        };
-        let service = self.runtime_service.clone();
-        let runtime_root = self.runtime.root.clone();
-        self.ssh_testing = true;
-        self.set_ssh_test_result(self.ssh_test_testing_message(), true);
-        self.status_message = "SSH test started".to_string();
-        cx.spawn(async move |this: gpui::WeakEntity<Self>, cx| {
-            let result = codux_runtime::async_runtime::spawn_blocking(move || {
-                service.test_ssh_profile(request, runtime_root)
-            })
-            .await
-            .map_err(|error| error.to_string())
-            .and_then(|result| result);
-
-            let _ = this.update(cx, |app, cx| {
-                app.apply_ssh_test_result(result, cx);
-            });
-        })
-        .detach();
-        self.invalidate_remote_panel(cx);
-    }
-
-    pub(super) fn apply_ssh_test_result(
-        &mut self,
-        result: Result<codux_runtime::ssh::SSHProfileTestResult, String>,
-        cx: &mut Context<Self>,
-    ) {
-        self.ssh_testing = false;
-        match result {
-            Ok(result) => {
-                self.set_ssh_test_result(result.message.clone(), result.ok);
-                self.status_message = result.message;
-            }
-            Err(error) => {
-                self.set_ssh_test_result(error.clone(), false);
-                self.status_message = format!("SSH test failed: {error}");
-            }
-        }
-        self.invalidate_remote_panel(cx);
     }
 
     pub(super) fn toggle_remote_host(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
@@ -1207,20 +838,13 @@ impl CoduxApp {
         include_scheduled_tick: bool,
         cx: &mut Context<Self>,
     ) -> RuntimeActivityTickResult {
-        let dock_badge_count = if include_scheduled_tick {
-            let window_state = self.runtime_service.app_window_state(visible, focused);
-            let _ = self
-                .runtime_service
-                .set_dock_badge_count(window_state.dock_badge_count);
-            window_state.dock_badge_count
+        if include_scheduled_tick {
+            let _ = self.runtime_service.app_window_state(visible, focused);
+            self.runtime_service.tick_project_activity();
         } else {
             let _ = self
                 .runtime_service
                 .mark_main_window_state(visible, focused);
-            None
-        };
-        if include_scheduled_tick {
-            self.runtime_service.tick_project_activity();
         }
         let applied_settings_events = usize::from(self.apply_settings_update_event(cx));
         let child_window_events =
@@ -1285,7 +909,6 @@ impl CoduxApp {
             self.ensure_agent_pulse(cx);
         }
         self.dispatch_ai_completion_notifications(&drained.events);
-        self.refresh_dock_badge_for_ai_runtime_events(&drained.events, cx);
         self.ai_runtime_state_save_tick = self.ai_runtime_state_save_tick.wrapping_add(1);
         // Drained events are the authoritative "something changed" signal (the
         // supervisor only emits State on a real mutation, and a brand-new
@@ -1376,7 +999,6 @@ impl CoduxApp {
 
             ai_activity_changed,
             memory_events: drained.memory.len(),
-            dock_badge_count,
             changed,
             ai_state_error: None,
         }
@@ -1500,7 +1122,6 @@ impl CoduxApp {
         }
 
         self.dispatch_ai_completion_notifications(&drained.events);
-        self.refresh_dock_badge_for_ai_runtime_events(&drained.events, cx);
         let previous_project_states = self.state.ai_runtime_state.project_states.clone();
         let live_ai_snapshot = self.runtime_service.ai_runtime_state_snapshot();
         self.state.ai_runtime_state = self
@@ -1627,22 +1248,6 @@ impl CoduxApp {
                 }
             });
         }
-    }
-
-    fn refresh_dock_badge_for_ai_runtime_events(
-        &mut self,
-        events: &[codux_runtime::ai_runtime::AIRuntimeSupervisorEvent],
-        cx: &mut Context<Self>,
-    ) {
-        if !events.iter().any(|event| {
-            matches!(
-                event,
-                codux_runtime::ai_runtime::AIRuntimeSupervisorEvent::Completion { .. }
-            )
-        }) {
-            return;
-        }
-        self.refresh_dock_badge_now(cx);
     }
 
     pub(super) fn refresh_global_history_after_day_change(
@@ -1917,14 +1522,6 @@ impl CoduxApp {
         let reloaded_tabs = self.reload_clean_file_editor_tabs_for_file_events(&events, cx);
 
         applied + reloaded_tabs
-    }
-
-    fn refresh_dock_badge_now(&mut self, cx: &mut Context<Self>) {
-        #[cfg(target_os = "macos")]
-        let _ = self
-            .runtime_service
-            .set_dock_badge_count(self.runtime_service.ai_runtime_dock_badge_count());
-        self.invalidate_status_bar(cx);
     }
 }
 

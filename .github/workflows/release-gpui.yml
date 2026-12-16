@@ -20,6 +20,11 @@ on:
           - auto
           - beta
           - stable
+      macos_formal:
+        description: "Build and formally sign/notarize macOS bundles only, updating an existing release."
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -37,6 +42,7 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       channel: ${{ steps.meta.outputs.channel }}
       source_ref: ${{ steps.ref.outputs.source_ref }}
+      macos_formal: ${{ github.event_name == 'workflow_dispatch' && inputs.macos_formal == true && 'true' || 'false' }}
     env:
       SOURCE_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     steps:
@@ -89,6 +95,7 @@ jobs:
             target: x86_64-pc-windows-msvc
 
     runs-on: ${{ matrix.os }}
+    if: ${{ needs.metadata.outputs.macos_formal != 'true' || startsWith(matrix.id, 'macos-') }}
     env:
       CARGO_BUILD_TARGET: ${{ matrix.target }}
 
@@ -188,12 +195,20 @@ jobs:
             target: x86_64-pc-windows-msvc
 
     runs-on: ${{ matrix.os }}
+    if: ${{ needs.metadata.outputs.macos_formal != 'true' || startsWith(matrix.id, 'macos-') }}
     env:
       CARGO_BUILD_TARGET: ${{ matrix.target }}
       RELEASE_BUILD_ID: ${{ matrix.id }}
       RELEASE_STAGE_DIR: release-artifacts
       RELEASE_ARTIFACT_SUFFIX: ${{ matrix.artifact_suffix || '' }}
-      MACOS_ADHOC_SIGN: ${{ startsWith(matrix.id, 'macos-') && 'true' || '' }}
+      MACOS_ADHOC_SIGN: ${{ startsWith(matrix.id, 'macos-') && needs.metadata.outputs.macos_formal != 'true' && 'true' || '' }}
+      APPLE_CERTIFICATE: ${{ needs.metadata.outputs.macos_formal == 'true' && secrets.APPLE_CERTIFICATE || '' }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ needs.metadata.outputs.macos_formal == 'true' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+      APPLE_SIGNING_IDENTITY: ${{ needs.metadata.outputs.macos_formal == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+      APPLE_ID: ${{ needs.metadata.outputs.macos_formal == 'true' && secrets.APPLE_ID || '' }}
+      APPLE_PASSWORD: ${{ needs.metadata.outputs.macos_formal == 'true' && secrets.APPLE_PASSWORD || '' }}
+      APPLE_TEAM_ID: ${{ needs.metadata.outputs.macos_formal == 'true' && secrets.APPLE_TEAM_ID || '' }}
+      KEYCHAIN_PASSWORD: ${{ needs.metadata.outputs.macos_formal == 'true' && secrets.KEYCHAIN_PASSWORD || '' }}
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
@@ -242,6 +257,22 @@ jobs:
             chmod +x "target/${CARGO_BUILD_TARGET}/release/codux"
           fi
 
+      - name: Import Apple signing certificate
+        if: runner.os == 'macOS' && needs.metadata.outputs.macos_formal == 'true'
+        shell: bash
+        run: |
+          certificate_path="$RUNNER_TEMP/apple-certificate.p12"
+          keychain_path="$RUNNER_TEMP/apple-signing.keychain-db"
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$certificate_path"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$keychain_path"
+          security set-keychain-settings -lut 21600 "$keychain_path"
+          security default-keychain -s "$keychain_path"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$keychain_path"
+          security import "$certificate_path" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -k "$keychain_path"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$keychain_path"
+          security list-keychains -d user -s "$keychain_path" $(security list-keychains -d user | sed 's/[\" ]//g')
+          security find-identity -v -p codesigning "$keychain_path"
+
       - name: Package
         shell: bash
         run: node apps/desktop/scripts/release/package-gpui.mjs
@@ -264,6 +295,8 @@ jobs:
       RELEASE_TAG: ${{ needs.metadata.outputs.source_ref }}
       RELEASE_NOTES_PATH: dist/release-notes.md
       RELEASE_ARTIFACTS_DIR: release-artifacts
+      RELEASE_REQUIRE_EXISTING: ${{ needs.metadata.outputs.macos_formal == 'true' && 'true' || '' }}
+      RELEASE_MERGE_EXISTING_LATEST: ${{ needs.metadata.outputs.macos_formal == 'true' && 'true' || '' }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:

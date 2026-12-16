@@ -49,8 +49,8 @@ mod tests {
         );
         assert_eq!(canonical_tool_name("agy").as_deref(), Some("agy"));
         assert_eq!(
-            canonical_tool_name("codewhale").as_deref(),
-            Some("codewhale")
+            canonical_tool_name("opencode").as_deref(),
+            Some("opencode")
         );
         assert_eq!(canonical_tool_name("codex").as_deref(), Some("codex"));
     }

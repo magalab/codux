@@ -76,10 +76,8 @@ impl RuntimeService {
                     self.reload_ai_runtime_state(&self.reload_runtime_events()),
                 )
                 .unwrap_or_else(|_| json!({})),
-                performance: serde_json::to_value(self.reload_performance())
-                    .unwrap_or_else(|_| json!({})),
-                ssh: serde_json::to_value(self.reload_ssh(RuntimeInventory::load().root))
-                    .unwrap_or_else(|_| json!({})),
+                performance: json!({}),
+                ssh: json!({}),
             },
         )
     }
@@ -129,10 +127,6 @@ impl RuntimeService {
         crate::notification::show_native_notification_blocking(title, body, group)
     }
 
-    pub fn set_dock_badge_count(&self, count: Option<i64>) -> Result<(), String> {
-        crate::dock_badge::set_dock_badge_count(count)
-    }
-
     pub fn localized_open_dialog(
         &self,
         request: LocalizedOpenDialogRequest,
@@ -163,10 +157,6 @@ impl RuntimeService {
 
     pub fn reload_runtime_activity(&self) -> RuntimeActivitySummary {
         load_runtime_activity(&self.support_dir)
-    }
-
-    pub fn reload_performance(&self) -> PerformanceSummary {
-        load_performance()
     }
 
     pub fn reload_runtime_events(&self) -> RuntimeEventSummary {
@@ -385,36 +375,6 @@ impl RuntimeService {
 
     fn ai_usage_database_path(&self) -> PathBuf {
         self.support_dir.join("ai-usage.sqlite3")
-    }
-
-    pub fn set_sleep_mode(&self, mode: &str) -> Result<(SettingsSummary, PowerSummary), String> {
-        let settings = SettingsService::new(self.support_dir.clone()).set_sleep_mode(mode)?;
-        let mut power = self.power_manager.summary(&settings.sleep_mode);
-        if let Err(error) = self
-            .power_manager
-            .set_sleep_prevention(settings.sleep_mode.clone())
-        {
-            power.error = Some(error);
-        } else {
-            power = self.power_manager.summary(&settings.sleep_mode);
-        }
-        Ok((settings, power))
-    }
-
-    pub fn power_summary(&self, mode: &str) -> PowerSummary {
-        self.power_manager.summary(mode)
-    }
-
-    pub fn set_power_sleep_prevention(&self, mode: &str) -> Result<bool, String> {
-        self.power_manager
-            .set_sleep_prevention(mode.trim().to_string())
-    }
-
-    pub fn start_power_settings_sync(&self) -> Result<(), String> {
-        self.power_manager
-            .start_settings_sync(Arc::new(AppSettingsStore::from_support_dir(
-                self.support_dir.clone(),
-            )))
     }
 
     pub fn sync_tool_permissions(&self) -> ToolPermissionsSummary {

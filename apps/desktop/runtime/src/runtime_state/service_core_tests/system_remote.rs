@@ -63,19 +63,6 @@ fn revoke_remote_device_preserves_connected_host_snapshot() {
 }
 
 #[test]
-fn runtime_dock_badge_count_matches_tauri_attention_semantics() {
-    let mut snapshot = AIRuntimeStateSnapshot::default();
-
-    assert_eq!(runtime_dock_badge_count(true, &snapshot), None);
-
-    snapshot.needs_input_count = 2;
-    snapshot.completion_count = 3;
-
-    assert_eq!(runtime_dock_badge_count(true, &snapshot), Some(5));
-    assert_eq!(runtime_dock_badge_count(false, &snapshot), None);
-}
-
-#[test]
 fn ai_history_global_scope_includes_project_roots_and_worktrees() {
     let support_dir = std::env::temp_dir().join(format!(
         "codux-ai-history-workspaces-{}",
@@ -188,26 +175,5 @@ fn ai_history_global_scope_includes_project_roots_and_worktrees() {
     assert!(requests
         .iter()
         .any(|request| request.id == "duplicate-windows-root"));
-    let _ = fs::remove_dir_all(support_dir);
-}
-
-#[test]
-fn applying_global_history_updates_daily_level_from_the_same_snapshot() {
-    let support_dir = std::env::temp_dir().join(format!(
-        "codux-ai-history-level-{}",
-        uuid::Uuid::new_v4()
-    ));
-    fs::create_dir_all(&support_dir).expect("create support dir");
-    let mut state = RuntimeState::load_from_support_dir(support_dir.clone());
-    let history = AIGlobalHistorySummary {
-        today_total_tokens: 6_000_000,
-        ..Default::default()
-    };
-
-    state.set_ai_global_history(history);
-
-    assert_eq!(state.ai_global_history.today_total_tokens, 6_000_000);
-    assert_eq!(state.daily_level.tokens, 6_000_000);
-    assert_eq!(state.daily_level.current_tier.id, "gold");
     let _ = fs::remove_dir_all(support_dir);
 }

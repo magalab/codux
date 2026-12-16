@@ -13,16 +13,13 @@ mod cmd_update;
 mod config_store;
 mod device_store;
 mod host;
-mod logo;
 mod memory;
 mod paths;
 mod projects;
 mod runstate;
 mod runtime_stdio;
 mod sessions;
-mod smoke;
 mod terminals;
-mod web_test;
 mod worktree;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -113,9 +110,6 @@ enum Command {
     /// Remove every paired device.
     #[command(name = "device:clear")]
     DeviceClear,
-    /// Internal smoke tests (pty | transport | serve).
-    #[command(name = "smoke", hide = true)]
-    Smoke { kind: String },
     /// Run the local WSL runtime over stdin/stdout.
     #[command(name = "runtime-stdio", hide = true)]
     RuntimeStdio,
@@ -183,7 +177,6 @@ fn main() {
         Some(Command::DeviceDel { id }) => cmd_device::del(&id),
         Some(Command::DeviceRename { id }) => cmd_device::rename(&id),
         Some(Command::DeviceClear) => cmd_device::clear(),
-        Some(Command::Smoke { kind }) => smoke::run(&kind).map(|output| println!("{output}")),
         Some(Command::RuntimeStdio) => runtime_stdio::run(VERSION),
     };
     if let Err(error) = result {

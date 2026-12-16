@@ -1,16 +1,13 @@
 use super::{
-    codewhale::uninstall_codewhale_hooks_in,
     codex::uninstall_codex_config,
     command::is_managed_hook_action,
     json::load_json_object,
     json::write_json_object,
-    kimi::uninstall_kimi_hooks_in,
     legacy::{
         AGY_LEGACY_HOOKS, KIRO_LEGACY_HOOKS, LEGACY_JSON_HOOK_CONFIGS, LegacyHookDefinition,
         legacy_json_hook_path,
     },
 };
-use crate::ai_runtime::tool_driver::{AIRuntimeToolHookDriver, ai_runtime_tool_drivers};
 use serde_json::{Map, Value};
 use std::path::Path;
 
@@ -29,15 +26,6 @@ pub fn uninstall_managed_hook_configs_in(home_dir: &Path) -> Result<(), String> 
             uninstall_codex_config(&path)?;
         }
     }
-    for driver in ai_runtime_tool_drivers() {
-        match driver.hook {
-            AIRuntimeToolHookDriver::CodeWhaleToml => {
-                uninstall_codewhale_hooks_in(home_dir)?;
-            }
-            AIRuntimeToolHookDriver::OpenCodePlugin | AIRuntimeToolHookDriver::None => {}
-        }
-    }
-    uninstall_kimi_hooks_in(home_dir)?;
     let agy_settings_path = home_dir
         .join(".gemini")
         .join("antigravity-cli")

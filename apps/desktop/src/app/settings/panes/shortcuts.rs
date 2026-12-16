@@ -159,12 +159,6 @@ pub(super) fn shortcut_definitions() -> Vec<ShortcutDefinition> {
             default_value: primary_static(primary, "Shift+A"),
         },
         ShortcutDefinition {
-            id: "assistant.ssh.open",
-            label_key: "settings.shortcut.open_ssh_panel",
-            fallback: "SSH Panel",
-            default_value: primary_static(primary, "Shift+S"),
-        },
-        ShortcutDefinition {
             id: "terminal.split.create",
             label_key: "settings.shortcut.create_split",
             fallback: "Create Split",

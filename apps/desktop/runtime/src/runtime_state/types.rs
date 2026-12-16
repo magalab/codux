@@ -8,7 +8,6 @@ pub struct RuntimeState {
     pub git_review: git::GitReviewSummary,
     pub files: Vec<FileEntry>,
     pub ai_global_history: AIGlobalHistorySummary,
-    pub daily_level: AIHistoryDailyLevelView,
     pub ai_history: AIHistorySummary,
     pub ai_history_stats: AIHistoryStatsView,
     /// Fingerprint of the inputs to the history-derived geometry in
@@ -20,8 +19,6 @@ pub struct RuntimeState {
     pub memory: MemorySummary,
     pub memory_manager: MemoryManagerSnapshot,
     pub notifications: NotificationSummary,
-    pub ssh: SSHSummary,
-    pub db: DBSummary,
     pub worktrees: WorktreeSummary,
     pub terminal_layout: TerminalLayoutSummary,
     pub terminal_runtime: TerminalRuntimeSummary,
@@ -31,9 +28,6 @@ pub struct RuntimeState {
     pub ai_runtime_state: AIRuntimeStateSummary,
     pub remote_ai_current_sessions: Vec<AIHistoryCurrentSessionView>,
     pub remote: RemoteSummary,
-
-    pub power: PowerSummary,
-    pub performance: PerformanceSummary,
     pub tool_permissions: ToolPermissionsSummary,
 }
 
@@ -50,9 +44,7 @@ pub struct AppRuntimeReadySnapshot {
 #[derive(Clone, Debug)]
 pub struct RuntimeWindowStateSnapshot {
     pub project_activity: ProjectActivitySnapshot,
-    pub shows_dock_badge: bool,
     pub attention_count: usize,
-    pub dock_badge_count: Option<i64>,
 }
 
 #[derive(Clone, Debug)]
@@ -95,11 +87,9 @@ pub struct RuntimeService {
     hosted_runtime_events: Arc<Mutex<VecDeque<RemoteHostEvent>>>,
     hosted_terminal_layout_generation: Arc<std::sync::atomic::AtomicU64>,
     git_cancels: Arc<Mutex<HashMap<String, git::GitCancelToken>>>,
-    power_manager: Arc<PowerManager>,
     remote_host: Arc<RemoteHostRuntime>,
     remote_controllers: Arc<crate::remote::RemoteControllerManager>,
     wsl_runtimes: Arc<crate::wsl::WslRuntimeManager>,
-    host_browser_proxy: Arc<crate::host_browser::HostBrowserProxy>,
 }
 
 #[derive(Default)]

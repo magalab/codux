@@ -223,14 +223,6 @@ impl CoduxApp {
                 })
                 .detach();
             }
-            FilePickerTarget::SshPrivateKeyPath => {
-                self.ssh_draft_private_key_path = path;
-                self.clear_ssh_test_result();
-                self.status_message = "SSH private key selected".to_string();
-                self.sync_project_lifecycle_state(cx);
-                self.invalidate_task_column(cx);
-                self.invalidate_remote_panel(cx);
-            }
         }
     }
 
@@ -669,10 +661,7 @@ impl CoduxApp {
         self.project_editor_browse_generation =
             self.project_editor_browse_generation.wrapping_add(1);
         let browse_generation = self.project_editor_browse_generation;
-        let purpose = match self.file_picker_target {
-            FilePickerTarget::SshPrivateKeyPath => Some("sshKey"),
-            _ => Some("projectFiles"),
-        };
+        let purpose = Some("projectFiles");
         self.project_editor_browse_busy = true;
         self.project_editor_browse_error = None;
         // Clear the previous device/dir's listing immediately, so switching to a

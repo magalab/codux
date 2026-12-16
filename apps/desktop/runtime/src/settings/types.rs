@@ -65,6 +65,7 @@ pub struct SettingsSummary {
     pub wsl_enabled: bool,
     pub developer_hud: bool,
     pub developer_refresh: String,
+    pub custom_open_applications: Vec<crate::project_open::CustomOpenApplication>,
     pub shortcuts: HashMap<String, String>,
 }
 

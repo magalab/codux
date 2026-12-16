@@ -108,6 +108,7 @@ impl Default for AppSettings {
             wsl_enabled: true,
             developer_hud: false,
             developer_refresh: default_developer_refresh(),
+            custom_open_applications: Vec::new(),
         }
     }
 }

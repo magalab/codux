@@ -13,16 +13,11 @@ pub(in crate::app) fn ai_session_restore_command(session: &AISessionSummary) -> 
     codux_runtime::ai_history::session_restore_command(session)
 }
 
-pub(in crate::app) const AI_SESSION_FORK_TARGETS: [AISessionForkTarget; 9] = [
+pub(in crate::app) const AI_SESSION_FORK_TARGETS: [AISessionForkTarget; 4] = [
     AISessionForkTarget::Codex,
     AISessionForkTarget::Claude,
     AISessionForkTarget::Agy,
-    AISessionForkTarget::Omp,
     AISessionForkTarget::OpenCode,
-    AISessionForkTarget::Kiro,
-    AISessionForkTarget::CodeWhale,
-    AISessionForkTarget::Kimi,
-    AISessionForkTarget::MiMo,
 ];
 
 pub(in crate::app) fn ai_session_fork_command(

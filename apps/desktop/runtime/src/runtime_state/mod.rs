@@ -1,6 +1,6 @@
 use crate::{
     ai_history::{
-        AIGlobalHistorySummary, AIHistoryCurrentSessionView, AIHistoryDailyLevelView,
+        AIGlobalHistorySummary, AIHistoryCurrentSessionView,
         AIHistoryService, AIHistoryStatsView, AIHistorySummary, AISessionDetail,
         AISessionForkRequest, AISessionForkResult,
     },
@@ -14,14 +14,9 @@ use crate::{
         AIRuntimeStateSnapshot, AIRuntimeSupervisorEvent,
     },
     ai_runtime_state::{AIRuntimeStateService, AIRuntimeStateSummary},
-    app_icon,
     app_info::{
         AppAboutMetadata, AppDiagnosticsSnapshot, DiagnosticsExportRequest,
         DiagnosticsExportResult, UpdateInstallResult,
-    },
-    db::{
-        DBProfileUpsertRequest, DBProfilesSnapshot, DBQueryResult, DBService, DBStore, DBSummary,
-        render_db_launch_context_from_support_dir,
     },
     dialog::{
         LocalizedAlertDialogRequest, LocalizedConfirmDialogRequest, LocalizedOpenDialogRequest,
@@ -46,8 +41,6 @@ use crate::{
         NotificationDispatchRequest, NotificationDispatchResult, NotificationService,
         NotificationSummary,
     },
-    performance::{PerformanceService, PerformanceSummary},
-    power::{PowerManager, PowerService, PowerSummary},
     project_activity::{ProjectActivityCoordinator, ProjectActivityEvent, ProjectActivitySnapshot},
     project_store::{
         ProjectCloseRequest, ProjectCreateRequest, ProjectDefaultPushRemoteRequest,
@@ -66,10 +59,6 @@ use crate::{
     settings::{
         AppSettings, AppSettingsStore, SettingsService, SettingsSummary,
         sync_process_locale_preference,
-    },
-    ssh::{
-        SSHLaunchCommand, SSHProfileTestResult, SSHProfileUpsertRequest, SSHProfilesSnapshot,
-        SSHService, SSHStore, SSHSummary, render_ssh_launch_context_from_support_dir,
     },
     terminal_layout::{TerminalLayoutService, TerminalLayoutSummary},
     terminal_pty::TerminalManager,

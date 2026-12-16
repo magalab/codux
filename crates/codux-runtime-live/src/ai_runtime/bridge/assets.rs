@@ -62,36 +62,15 @@ impl AIRuntimeBridge {
             &wrapper_dir.join("tool-wrapper.sh"),
             true,
         )?;
-        stage_runtime_asset(
-            "scripts/wrappers/managed-config/omp.yml",
-            &wrapper_dir.join("managed-config/omp.yml"),
-            false,
-        )?;
         self.stage_wrapper_helper(&wrapper_dir)?;
         self.stage_tool_launch_driver_config(&wrapper_dir)?;
         self.stage_tool_lifecycle_configs(&wrapper_dir)?;
-        #[cfg(not(windows))]
-        stage_runtime_asset(
-            "scripts/wrappers/codux-ssh-expect.exp",
-            &wrapper_dir.join("codux-ssh-expect.exp"),
-            true,
-        )?;
         #[cfg(windows)]
         {
             let _ = fs::remove_file(wrapper_dir.join("tool-wrapper.cmd"));
             stage_runtime_asset(
                 "scripts/wrappers/tool-wrapper.ps1",
                 &wrapper_dir.join("tool-wrapper.ps1"),
-                false,
-            )?;
-            stage_runtime_asset(
-                "scripts/wrappers/codux-ssh.ps1",
-                &wrapper_dir.join("codux-ssh.ps1"),
-                false,
-            )?;
-            stage_runtime_asset(
-                "scripts/wrappers/codux-db.ps1",
-                &wrapper_dir.join("codux-db.ps1"),
                 false,
             )?;
         }
@@ -104,11 +83,18 @@ impl AIRuntimeBridge {
             .iter()
             .flat_map(|driver| driver.wrapper_bins.iter().copied())
             .collect::<Vec<_>>();
-        bin_names.push("codux-ssh");
-        bin_names.push("codux-db");
         bin_names.push("codux-worktree");
         for stale_bin_name in [
+            "codux-ssh",
+            "codux-db",
+            "codewhale",
+            "kimi",
+            "kimi-code",
             "kiro",
+            "kiro-cli",
+            "mimo",
+            "omp",
+            "reclaude",
             "codewhale-tui",
             "deepseek",
             "deepseek-tui",

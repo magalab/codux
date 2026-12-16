@@ -60,15 +60,9 @@ impl RuntimeService {
 
         let ai_runtime_state = self.ai_runtime.runtime_state_snapshot();
         let project_activity = self.project_activity.snapshot();
-        let settings = SettingsService::new(self.support_dir.clone()).summary();
         let window_state = RuntimeWindowStateSnapshot {
             project_activity: project_activity.clone(),
-            shows_dock_badge: settings.shows_dock_badge,
             attention_count: runtime_attention_count(&ai_runtime_state),
-            dock_badge_count: runtime_dock_badge_count(
-                settings.shows_dock_badge,
-                &ai_runtime_state,
-            ),
         };
 
         let snapshot = AppRuntimeReadySnapshot {
@@ -101,45 +95,14 @@ impl RuntimeService {
     pub fn app_window_state(&self, visible: bool, focused: bool) -> RuntimeWindowStateSnapshot {
         self.project_activity.mark_main_window_visible(visible);
         self.project_activity.mark_main_window_focused(focused);
-        let settings = SettingsService::new(self.support_dir.clone()).summary();
         let ai_runtime_state = self.ai_runtime.runtime_state_snapshot();
         RuntimeWindowStateSnapshot {
             project_activity: self.project_activity.snapshot(),
-            shows_dock_badge: settings.shows_dock_badge,
             attention_count: runtime_attention_count(&ai_runtime_state),
-            dock_badge_count: runtime_dock_badge_count(
-                settings.shows_dock_badge,
-                &ai_runtime_state,
-            ),
         }
-    }
-
-    pub fn ai_runtime_dock_badge_count(&self) -> Option<i64> {
-        let settings = SettingsService::new(self.support_dir.clone()).summary();
-        let ai_runtime_state = self.ai_runtime.runtime_state_snapshot();
-        runtime_dock_badge_count(settings.shows_dock_badge, &ai_runtime_state)
-    }
-    pub fn app_milestones(&self) -> crate::app_milestones::AppMilestones {
-        crate::app_milestones::load_or_seed(&self.support_dir)
-    }
-
-    pub fn mark_star_prompt_shown(&self) -> crate::app_milestones::AppMilestones {
-        crate::app_milestones::mark_star_prompt_shown(&self.support_dir)
     }
 }
 
 fn runtime_attention_count(snapshot: &AIRuntimeStateSnapshot) -> usize {
     snapshot.needs_input_count + snapshot.completion_count
-}
-
-fn runtime_dock_badge_count(
-    shows_dock_badge: bool,
-    snapshot: &AIRuntimeStateSnapshot,
-) -> Option<i64> {
-    let attention_count = runtime_attention_count(snapshot);
-    if shows_dock_badge && attention_count > 0 {
-        Some(attention_count as i64)
-    } else {
-        None
-    }
 }

@@ -174,9 +174,6 @@ impl CoduxApp {
                 UiRegion::WorkspaceChrome,
                 UiRegion::WorkspaceAssistant,
                 UiRegion::AIStatsSidebar,
-                UiRegion::ServerInfoSidebar,
-                UiRegion::SshSidebar,
-                UiRegion::DbSidebar,
                 UiRegion::FileSidebar,
                 UiRegion::GitSidebar,
                 UiRegion::StatusBar,
@@ -192,17 +189,6 @@ impl CoduxApp {
         match panel {
             AssistantPanel::AIStats => {
                 self.refresh_ai_stats_panel_async(cx);
-            }
-            AssistantPanel::ServerInfo => {
-                self.refresh_server_info_panel(cx);
-            }
-            AssistantPanel::Ssh => {
-                self.state.ssh = self.runtime_service.reload_ssh(self.runtime.root.clone());
-                self.normalize_selected_ssh_profile();
-            }
-            AssistantPanel::DB => {
-                self.reload_selected_project_db();
-                self.normalize_selected_db_profile();
             }
             AssistantPanel::FileManager => {
                 self.refresh_files_panel_state_async(cx);

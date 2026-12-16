@@ -76,7 +76,6 @@ fn main() -> Result<()> {
                 std::env::consts::OS
             ),
         );
-        let _ = codux_runtime::app_icon::apply_app_icon(&initial_state.settings.icon_style);
         app::set_active_settings_snapshot(initial_state.settings.clone());
         theme::apply_component_theme(
             &initial_state.settings.theme,
@@ -245,19 +244,10 @@ fn open_main_window(
     }
 }
 
-fn window_icon_image(settings: &codux_runtime::settings::SettingsSummary) -> image::RgbaImage {
-    #[cfg(target_os = "windows")]
-    let icon = codux_runtime::app_icon::render_windows_app_icon(
-        &settings.icon_style,
-        codux_runtime::app_icon::ICON_SIZE,
-    );
-    #[cfg(not(target_os = "windows"))]
-    let icon = codux_runtime::app_icon::render_app_icon(
-        &settings.icon_style,
-        codux_runtime::app_icon::ICON_SIZE,
-    );
-    image::RgbaImage::from_raw(icon.width, icon.height, icon.pixels)
-        .unwrap_or_else(|| image::RgbaImage::new(icon.width, icon.height))
+fn window_icon_image(_settings: &codux_runtime::settings::SettingsSummary) -> image::RgbaImage {
+    image::load_from_memory(include_bytes!("../runtime-assets/icons/icon.png"))
+        .map(|img| img.to_rgba8())
+        .unwrap_or_else(|_| image::RgbaImage::new(1, 1))
 }
 
 #[cfg(target_os = "macos")]
@@ -314,7 +304,6 @@ fn disable_root_tab_focus_bindings(cx: &mut App) {
         KeyBinding::new("cmd-shift-g", crate::app::native_menu::OpenGitPanel, None),
         KeyBinding::new("cmd-shift-f", crate::app::native_menu::OpenFilesPanel, None),
         KeyBinding::new("cmd-shift-a", crate::app::native_menu::OpenAiPanel, None),
-        KeyBinding::new("cmd-shift-s", crate::app::native_menu::OpenSshPanel, None),
         KeyBinding::new("cmd-t", crate::app::native_menu::CreateSplit, None),
         KeyBinding::new("cmd-shift-n", crate::app::native_menu::CreateTask, None),
         KeyBinding::new("cmd-s", crate::app::native_menu::EditorSave, None),
@@ -359,7 +348,6 @@ fn add_non_macos_control_shortcuts(bindings: &mut Vec<KeyBinding>) {
             None,
         ),
         KeyBinding::new("ctrl-shift-a", crate::app::native_menu::OpenAiPanel, None),
-        KeyBinding::new("ctrl-shift-s", crate::app::native_menu::OpenSshPanel, None),
         KeyBinding::new("ctrl-t", crate::app::native_menu::CreateSplit, None),
         KeyBinding::new("ctrl-shift-n", crate::app::native_menu::CreateTask, None),
         KeyBinding::new("ctrl-s", crate::app::native_menu::EditorSave, None),

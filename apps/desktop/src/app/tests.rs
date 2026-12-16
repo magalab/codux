@@ -5,7 +5,7 @@ use crate::{
         },
         app_helpers::{
             file_search_status_message, generated_git_commit_message, git_remote_action_label,
-            project_badge_text_from_name, ssh_connect_command,
+            project_badge_text_from_name,
         },
         shortcuts::{normalized_shortcut_text, shortcut_matches},
         terminal_state::{
@@ -26,7 +26,6 @@ use crate::{
 use codux_runtime::{
     ai_history::{AISessionForkTarget, AISessionSummary},
     git::GitSummary,
-    ssh::SSHProfileSummary,
     terminal_layout::{
         SplitAxis, TerminalGridColumn, TerminalLayoutSummary, TerminalPaneSummary,
         TerminalSplitNode, TerminalTabSummary, TerminalTopGrid,
@@ -736,31 +735,8 @@ fn ai_session_fork_command_reads_prompt_file_for_all_targets() {
     assert!(ai_session_fork_command(AISessionForkTarget::Codex, path).starts_with("codex "));
     assert!(ai_session_fork_command(AISessionForkTarget::Claude, path).starts_with("claude "));
     assert!(ai_session_fork_command(AISessionForkTarget::Agy, path).starts_with("agy "));
-    assert!(ai_session_fork_command(AISessionForkTarget::Omp, path).starts_with("omp "));
     assert!(
         ai_session_fork_command(AISessionForkTarget::OpenCode, path).starts_with("opencode run ")
-    );
-    assert!(ai_session_fork_command(AISessionForkTarget::Kiro, path).starts_with("kiro-cli "));
-    assert!(
-        ai_session_fork_command(AISessionForkTarget::CodeWhale, path).starts_with("codewhale ")
-    );
-    assert!(ai_session_fork_command(AISessionForkTarget::Kimi, path).starts_with("kimi "));
-    assert!(ai_session_fork_command(AISessionForkTarget::MiMo, path).starts_with("mimo run "));
-}
-
-#[test]
-fn ssh_connect_command_uses_saved_profile_id_without_exposing_endpoint() {
-    let profile = SSHProfileSummary {
-        id: "profile with spaces".to_string(),
-        name: "Production".to_string(),
-        endpoint: "root@example.com:22".to_string(),
-        credential_kind: "password".to_string(),
-        updated_at: 123,
-    };
-
-    assert_eq!(
-        ssh_connect_command(&profile),
-        "codux-ssh 'profile with spaces'"
     );
 }
 

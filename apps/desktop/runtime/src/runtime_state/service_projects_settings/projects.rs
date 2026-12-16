@@ -2,7 +2,10 @@ impl RuntimeService {
     pub fn project_open_applications(
         &self,
     ) -> Vec<crate::project_open::ProjectOpenApplicationSummary> {
-        crate::project_open::project_open_applications()
+        let custom = SettingsService::new(self.support_dir.clone())
+            .summary()
+            .custom_open_applications;
+        crate::project_open::project_open_applications_with_custom(&custom)
     }
 
     pub fn project_open_in_application(
@@ -10,11 +13,15 @@ impl RuntimeService {
         project_path: String,
         application_id: String,
     ) -> Result<(), String> {
-        crate::project_open::project_open_in_application(
+        let custom = SettingsService::new(self.support_dir.clone())
+            .summary()
+            .custom_open_applications;
+        crate::project_open::project_open_in_application_with_custom(
             crate::project_open::ProjectOpenApplicationRequest {
                 project_path,
                 application_id,
             },
+            &custom,
         )
     }
 

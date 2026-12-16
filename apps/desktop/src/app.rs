@@ -7,7 +7,6 @@ use anyhow::Result;
 use codux_runtime::{
     ai_history::{AIHistorySummary, AISessionForkRequest, AISessionForkTarget, AISessionSummary},
     ai_history_indexer::AIHistoryEvent,
-    db::{DBConnectionProfile, DBProfileSummary, DBProfileUpsertRequest, DBSummary},
     dialog::{
         LocalizedAlertDialogRequest, LocalizedConfirmDialogRequest, LocalizedOpenDialogRequest,
     },
@@ -24,7 +23,6 @@ use codux_runtime::{
         MemorySummaryUpdateRequest,
     },
     notification::{NotificationChannelConfig, NotificationDispatchRequest},
-    performance::{PerformanceService, PerformanceSummary},
     project_activity::ProjectActivityEvent,
     project_open::ProjectOpenApplicationSummary,
     project_store::{
@@ -39,7 +37,6 @@ use codux_runtime::{
     runtime_bridge::RuntimeInventory,
     runtime_state::{FileEntry, FileKind, ProjectInfo, RuntimeService, RuntimeState},
     settings::{SettingsSummary, locale_from_language_setting},
-    ssh::{SSHConnectionProfile, SSHProfileSummary, SSHProfileUpsertRequest, SSHSummary},
     terminal_layout::{
         SplitAxis, TerminalLayoutSummary, TerminalPaneSummary, TerminalSplitNode,
         TerminalTabSummary, TerminalTopGrid,
@@ -57,11 +54,10 @@ use codux_runtime::{
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, Bounds, ClipboardItem, Context, ElementId,
     FocusHandle, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, Length, MouseButton,
-    ObjectFit, ParentElement, PathBuilder, Pixels, Render, ScrollHandle, SharedString,
+    ObjectFit, ParentElement, Pixels, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement, Styled, StyledImage, Subscription, UniformListScrollHandle, Window,
-    WindowAppearance, WindowBounds, WindowControlArea, WindowOptions, canvas, div, img,
-    linear_color_stop, linear_gradient, point, prelude::FluentBuilder as _, px, relative, rems,
-    size,
+    WindowAppearance, WindowBounds, WindowControlArea, WindowOptions, div, img, point,
+    prelude::FluentBuilder as _, px, relative, rems, size,
 };
 use gpui_component::{
     ActiveTheme, Disableable, ElementExt, Icon, Root, Sizable, Size, VirtualListScrollHandle,
@@ -96,8 +92,6 @@ mod app_lifecycle;
 mod app_render;
 mod app_select;
 mod app_state;
-mod db_actions;
-mod db_profile_editor;
 mod file_actions;
 mod file_editor;
 mod formatting;
@@ -117,7 +111,6 @@ mod settings_actions;
 mod shell_utils;
 mod shortcuts;
 mod sidebars;
-mod ssh_profile_editor;
 mod ssh_remote_actions;
 mod status_bar;
 mod task_column;
@@ -134,7 +127,6 @@ mod window_actions;
 mod window_shell;
 mod work_scheduler;
 mod workspace;
-mod workspace_daily_level;
 mod workspace_files;
 mod workspace_review;
 mod workspace_shared;
@@ -177,17 +169,16 @@ use self::{
         project_badge_text_from_name, reordered_ids,
     },
     app_state::{
-        AIProviderTestResult, DBProfileTestDisplay, GIT_CREDENTIALS_COMPACT_HEIGHT,
+        AIProviderTestResult, GIT_CREDENTIALS_COMPACT_HEIGHT,
         GIT_CREDENTIALS_WINDOW_WIDTH, GitOperationCompletion, PendingTerminalClose,
         ProjectEnvironmentVariableDraft, ProjectSwitchLoad, ProjectSwitchPrimaryLoad,
         ProjectSwitchTaskLoad, ProjectSwitchTerminalLoad, RuntimeActivityTickResult,
-        RuntimeScheduledRefresh, SSHProfileTestDisplay, TerminalCloseTarget, UpdateDialogPhase,
+        RuntimeScheduledRefresh, TerminalCloseTarget, UpdateDialogPhase,
         WorktreeScopeKey, WorktreeSidebarLoad, WorktreeSwitchLoad, app_git_review, app_now_seconds,
         current_worktree_scope_key, git_status_tree_key, project_environment_variable_drafts,
         resize_git_credentials_window, settings_with_active_restart_locked_values,
         worktree_summary_has_rows, worktree_terminal_storage_key,
     },
-    db_profile_editor::db_profile_editor_workspace,
     formatting::compact_number,
     project_column::{ProjectColumnView, ProjectListState},
     scroll_compat::{ScrollableElement, codux_uniform_list},
@@ -201,7 +192,6 @@ use self::{
         git_diff_window_workspace, git_review_file_list, git_review_workspace,
         memory_manager_window_workspace, parent_relative_directory,
     },
-    ssh_profile_editor::ssh_profile_editor_workspace,
     status_bar::StatusBarView,
     task_column::{
         TaskColumnHeaderView, TaskColumnView, TaskSessionDrag, TaskSessionListView,

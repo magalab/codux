@@ -3,8 +3,6 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-#[cfg(test)]
-use codux_runtime::ssh::SSHProfileSummary;
 use codux_runtime::{git::GitSummary, runtime_state::FileEntry};
 use gpui::{Context, Entity, Window};
 
@@ -73,11 +71,6 @@ pub(in crate::app) fn file_search_status_message(index: usize, count: usize) -> 
     } else {
         format!("file search match {} of {count}", index + 1)
     }
-}
-
-#[cfg(test)]
-pub(in crate::app) fn ssh_connect_command(profile: &SSHProfileSummary) -> String {
-    shell_join(vec!["codux-ssh".to_string(), profile.id.clone()])
 }
 
 pub(in crate::app) fn generated_git_commit_message(git: &GitSummary) -> String {

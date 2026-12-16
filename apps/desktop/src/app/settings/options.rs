@@ -14,13 +14,6 @@ pub(super) struct ThemeColorValue {
     pub(super) color: u32,
 }
 
-#[derive(Clone, Copy)]
-pub(super) struct IconStyleValue {
-    pub(super) value: &'static str,
-    pub(super) label_key: &'static str,
-    pub(super) fallback: &'static str,
-}
-
 pub(super) fn opt(value: &'static str, label: &'static str) -> (String, SharedString) {
     (value.to_string(), SharedString::from(label))
 }
@@ -41,30 +34,6 @@ pub(super) fn language_options(language: &str) -> Vec<(String, SharedString)> {
         ("spanish", "Español".to_string()),
         ("portugueseBrazil", "Português (Brasil)".to_string()),
         ("russian", "Русский".to_string()),
-    ]
-    .into_iter()
-    .map(|(value, label)| (value.to_string(), SharedString::from(label)))
-    .collect()
-}
-
-pub(super) fn sleep_mode_options(language: &str) -> Vec<(String, SharedString)> {
-    vec![
-        (
-            "off",
-            settings_text(language, "settings.sleep_prevention.mode.off", "Off"),
-        ),
-        (
-            "always",
-            settings_text(language, "settings.sleep_prevention.mode.always", "Always"),
-        ),
-        (
-            "powerAdapterOnly",
-            settings_text(
-                language,
-                "settings.sleep_prevention.mode.power_adapter_only",
-                "On Power Only",
-            ),
-        ),
     ]
     .into_iter()
     .map(|(value, label)| (value.to_string(), SharedString::from(label)))
@@ -286,40 +255,6 @@ pub(super) fn theme_color_values() -> Vec<ThemeColorValue> {
             color: 0x6366F1,
         },
     ]
-}
-
-pub(super) fn icon_style_values() -> Vec<IconStyleValue> {
-    vec![
-        IconStyleValue {
-            value: "default",
-            label_key: "settings.app_icon.option.default",
-            fallback: "Default",
-        },
-        IconStyleValue {
-            value: "cobalt",
-            label_key: "settings.app_icon.option.cobalt",
-            fallback: "Cobalt",
-        },
-        IconStyleValue {
-            value: "sunset",
-            label_key: "settings.app_icon.option.sunset",
-            fallback: "Sunset",
-        },
-        IconStyleValue {
-            value: "forest",
-            label_key: "settings.app_icon.option.forest",
-            fallback: "Forest",
-        },
-    ]
-}
-
-pub(super) fn app_icon_asset_path(style: &str) -> &'static str {
-    match style {
-        "cobalt" => "app-icons/codux-cobalt.svg",
-        "sunset" => "app-icons/codux-sunset.svg",
-        "forest" => "app-icons/codux-forest.svg",
-        _ => "app-icons/codux-default.svg",
-    }
 }
 
 pub(super) fn terminal_scrollback_options(language: &str) -> Vec<(String, SharedString)> {

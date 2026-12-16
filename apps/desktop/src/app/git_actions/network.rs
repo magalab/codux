@@ -303,7 +303,6 @@ impl CoduxApp {
                 self.normalize_selected_git_branch();
                 self.normalize_selected_ai_session();
                 self.normalize_selected_runtime_session();
-                self.normalize_selected_ssh_profile();
                 self.sync_project_list_state(cx);
                 self.status_message = match remote_name {
                     Some(remote_name) => format!("default Git push remote saved: {remote_name}"),

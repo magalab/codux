@@ -62,6 +62,7 @@ impl Default for SettingsSummary {
             wsl_enabled: true,
             developer_hud: false,
             developer_refresh: "3".to_string(),
+            custom_open_applications: Vec::new(),
             shortcuts: HashMap::new(),
         }
     }

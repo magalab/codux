@@ -1,4 +1,4 @@
-This directory contains the Tauri app's portable i18n bundle.
+This directory contains Codux Desktop's portable i18n bundle.
 
 The bundle was seeded once from the macOS language catalog. From this point on,
 maintain these JSON files directly as Codux's cross-platform language
@@ -10,4 +10,4 @@ key prefix such as `common`, `git`, `settings`, and `terminal`.
 
 When adding a new language key, edit the shard matching its prefix. If a new
 prefix is needed, add a new `locales/<prefix>.json`, register it in
-`locales.json`, and add it to `I18N_SHARDS` in `src-tauri/src/i18n.rs`.
+`locales.json`, and add it to `I18N_SHARDS` in `apps/desktop/runtime/src/i18n.rs`.

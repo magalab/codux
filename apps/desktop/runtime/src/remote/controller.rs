@@ -1127,15 +1127,6 @@ impl RemoteController {
     }
 }
 
-impl crate::host_browser::HostBrowserController for RemoteController {
-    fn tcp_connect(
-        &self,
-        request: WebTunnelTcpConnectRequest,
-    ) -> Result<Box<dyn WebTunnelIoStream>, String> {
-        self.web_tunnel_tcp_connect(request)
-    }
-}
-
 /// Build the persistable host record from a `pairing.confirmed` payload.
 fn saved_host_from_confirmed(device_id: &str, payload: &Value) -> SavedRemoteHost {
     let field = |key: &str| {

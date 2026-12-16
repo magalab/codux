@@ -35,17 +35,6 @@ impl SettingsService {
         self.update_string("language", next.to_string())
     }
 
-    pub fn toggle_dock_badge(&self) -> Result<SettingsSummary, String> {
-        let mut raw = self.raw_settings();
-        let current = raw
-            .get("showsDockBadge")
-            .and_then(Value::as_bool)
-            .unwrap_or(true);
-        raw.insert("showsDockBadge".to_string(), Value::Bool(!current));
-        self.save_raw_settings(&raw)?;
-        Ok(summary_from_raw(&raw))
-    }
-
     pub fn toggle_developer_hud(&self) -> Result<SettingsSummary, String> {
         let mut raw = self.raw_settings();
         let current = raw
@@ -80,19 +69,46 @@ impl SettingsService {
         Ok(summary_from_raw(&raw))
     }
 
-    pub fn set_sleep_mode(&self, mode: &str) -> Result<SettingsSummary, String> {
-        self.update_string(
-            "sleepMode",
-            crate::power::normalize_sleep_mode(mode).to_string(),
-        )
-    }
-
     pub fn set_statistics_mode(&self, mode: &str) -> Result<SettingsSummary, String> {
         self.update_string("statisticsMode", sanitize_statistics_mode(mode))
     }
 
     pub fn set_file_open_default(&self, mode: &str) -> Result<SettingsSummary, String> {
         self.update_string("fileOpenDefault", sanitize_file_open_default(mode))
+    }
+
+    pub fn add_custom_open_application(&self, app_path: &str) -> Result<SettingsSummary, String> {
+        let trimmed = app_path.trim().trim_end_matches(['/', '\\']);
+        if trimmed.is_empty() {
+            return Err("Application path cannot be empty.".to_string());
+        }
+        let label = crate::project_open::derive_custom_application_label(trimmed);
+        let mut raw = self.raw_settings();
+        let mut items = summary_from_raw(&raw).custom_open_applications;
+        if let Some(existing) = items.iter_mut().find(|item| item.path == trimmed) {
+            existing.label = label;
+        } else {
+            items.push(crate::project_open::CustomOpenApplication {
+                id: format!("custom:{}", uuid::Uuid::new_v4()),
+                label,
+                path: trimmed.to_string(),
+            });
+        }
+        let value = serde_json::to_value(&items).map_err(|error| error.to_string())?;
+        raw.insert("customOpenApplications".to_string(), value);
+        self.save_raw_settings(&raw)?;
+        Ok(summary_from_raw(&raw))
+    }
+
+    pub fn remove_custom_open_application(&self, id: &str) -> Result<SettingsSummary, String> {
+        let id = id.trim();
+        let mut raw = self.raw_settings();
+        let mut items = summary_from_raw(&raw).custom_open_applications;
+        items.retain(|item| item.id != id);
+        let value = serde_json::to_value(&items).map_err(|error| error.to_string())?;
+        raw.insert("customOpenApplications".to_string(), value);
+        self.save_raw_settings(&raw)?;
+        Ok(summary_from_raw(&raw))
     }
 
     pub fn cycle_statistics_mode(&self) -> Result<SettingsSummary, String> {

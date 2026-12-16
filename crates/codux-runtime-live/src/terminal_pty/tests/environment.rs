@@ -166,18 +166,6 @@ fn terminal_environment_injects_codux_runtime_context() {
         Some("/support/Codux")
     );
     assert_eq!(
-        env.get("CODUX_SSH_PROFILES_FILE").map(String::as_str),
-        Some("/support/Codux/ssh_profiles.json")
-    );
-    assert_eq!(
-        env.get("CODUX_DB_PROFILES_FILE").map(String::as_str),
-        Some("/support/Codux/db_profiles.json")
-    );
-    assert_eq!(
-        env.get("CODUX_DB_PROJECT_ID").map(String::as_str),
-        Some("project-1")
-    );
-    assert_eq!(
         env.get("DMUX_USER_ZDOTDIR").map(String::as_str),
         env.get("HOME").map(String::as_str)
     );

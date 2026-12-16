@@ -253,8 +253,6 @@ impl CoduxApp {
             memory_manager_refreshing: false,
             memory_manager_refresh_generation: 0,
             memory_project_profile_refreshing: false,
-            performance_refresh_in_flight: false,
-            pending_performance_refresh: None,
             today_level_day_start: codux_runtime::ai_history_normalized::local_day_start_seconds(
                 app_now_seconds(),
             ),
@@ -328,9 +326,6 @@ impl CoduxApp {
             workspace_body_view: None,
             workspace_assistant_view: None,
             ai_stats_sidebar_view: None,
-            server_info_sidebar_view: None,
-            ssh_sidebar_view: None,
-            db_sidebar_view: None,
             git_sidebar_view: None,
             git_files_panel_view: None,
             git_history_panel_view: None,
@@ -532,58 +527,6 @@ impl CoduxApp {
         app.project_editor_badge_color_hex = PROJECT_BADGE_COLORS[0].to_string();
         app.project_editor_environment_variables = Vec::new();
         app.project_editor_next_environment_variable_id = 1;
-        app
-    }
-
-    pub(in crate::app) fn new_ssh_profile_editor_window_from_state(
-        profile: Option<SSHConnectionProfile>,
-        state: RuntimeState,
-        runtime: RuntimeInventory,
-        runtime_service: RuntimeService,
-    ) -> Self {
-        let mut app = Self::new_settings_window_from_state(state, runtime, runtime_service);
-        app.window_mode = AppWindowMode::SshProfileEditor;
-        app.ssh_draft_open = true;
-        app.ssh_test_result = None;
-        app.ssh_draft_id = None;
-        app.ssh_draft_name.clear();
-        app.ssh_draft_host.clear();
-        app.ssh_draft_port = "22".to_string();
-        app.ssh_draft_username.clear();
-        app.ssh_draft_credential_kind = "none".to_string();
-        app.ssh_draft_private_key_path.clear();
-        app.ssh_draft_password.clear();
-        app.ssh_draft_key_passphrase.clear();
-        if let Some(profile) = profile {
-            app.apply_ssh_draft(profile);
-            app.status_message = "editing SSH profile".to_string();
-        } else {
-            app.status_message = "new SSH profile".to_string();
-        }
-        app
-    }
-
-    pub(in crate::app) fn new_db_profile_editor_window_from_state(
-        profile: Option<DBConnectionProfile>,
-        state: RuntimeState,
-        runtime: RuntimeInventory,
-        runtime_service: RuntimeService,
-    ) -> Self {
-        let mut app = Self::new_settings_window_from_state(state, runtime, runtime_service);
-        app.window_mode = AppWindowMode::DbProfileEditor;
-        let locale = locale_from_language_setting(&app.state.settings.language);
-        if let Some(profile) = profile {
-            app.apply_db_draft(profile);
-            app.status_message = translate(
-                &locale,
-                "db.profile.editing_status",
-                "editing database profile",
-            );
-        } else {
-            app.reset_db_draft_for_selected_project();
-            app.status_message =
-                translate(&locale, "db.profile.new_status", "new database profile");
-        }
         app
     }
 

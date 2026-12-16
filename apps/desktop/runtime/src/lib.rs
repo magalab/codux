@@ -16,30 +16,19 @@ pub use codux_runtime_live::{ai_runtime, ai_runtime_state, runtime_paths, termin
 // Re-exported as `codux_runtime::path`.
 pub use codux_runtime_core::path;
 pub use codux_runtime_core::project;
-pub mod app_commands;
-pub mod app_icon;
 pub mod app_info;
-pub mod app_milestones;
 pub mod async_runtime;
 pub mod background_queue;
 pub mod config;
-pub mod db;
 pub mod dialog;
-pub mod dock_badge;
 pub mod file_editor_layout;
 pub mod files;
-pub mod host_browser;
-// The git engine (GitService + git_* commands + GitWatchManager + the shared
-// `wire` dispatch) lives in the AppKit-free `codux-git` crate so the headless
-// agent runs the exact same git logic. Re-exported as `crate::git`.
 pub use codux_git as git;
 pub mod i18n;
 pub mod llm;
 pub mod memory;
 pub mod notification;
-pub mod performance;
 pub mod persistent_cache;
-pub mod power;
 pub mod project_activity;
 pub mod project_open;
 pub mod project_store;
@@ -56,7 +45,6 @@ pub mod runtime_state;
 pub mod runtime_terminal;
 pub mod runtime_trace;
 pub mod settings;
-pub mod ssh;
 pub mod system_fonts;
 pub mod system_limits;
 pub mod terminal_layout;

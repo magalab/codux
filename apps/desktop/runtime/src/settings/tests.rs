@@ -318,14 +318,6 @@ mod tests {
             .cycle_theme_color()
             .expect("cycle theme color");
         assert_eq!(theme_color.theme_color, "Sky");
-        let icon_style = SettingsService::new(support_dir.clone())
-            .cycle_icon_style()
-            .expect("cycle icon style");
-        assert_eq!(icon_style.icon_style, "cobalt");
-        let dock_badge = SettingsService::new(support_dir.clone())
-            .toggle_dock_badge()
-            .expect("toggle dock badge");
-        assert!(!dock_badge.shows_dock_badge);
         let wsl = SettingsService::new(support_dir.clone())
             .toggle_wsl_enabled()
             .expect("toggle WSL integration");
@@ -407,17 +399,9 @@ mod tests {
             .cycle_update_channel()
             .expect("cycle update channel");
         assert_eq!(update.update_channel, "beta");
-        let sleep = SettingsService::new(support_dir.clone())
-            .set_sleep_mode("powerAdapterOnly")
-            .expect("set sleep mode");
-        assert_eq!(sleep.sleep_mode, "powerAdapterOnly");
         crate::config::flush_all_config_writes();
         let updated = fs::read_to_string(support_dir.join("settings.json")).expect("updated");
-        let updated: serde_json::Value = serde_json::from_str(&updated).expect("updated json");
-        assert_eq!(
-            updated.get("sleepMode").and_then(|value| value.as_str()),
-            Some("powerAdapterOnly")
-        );
+        let _updated: serde_json::Value = serde_json::from_str(&updated).expect("updated json");
 
         fs::remove_dir_all(support_dir).ok();
     }

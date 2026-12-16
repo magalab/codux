@@ -59,48 +59,12 @@ const RUNTIME_ASSETS: &[(&str, &[u8])] = &[
         include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/claude.ps1"),
     ),
     (
-        "scripts/wrappers/bin/reclaude",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/reclaude"),
-    ),
-    (
-        "scripts/wrappers/bin/reclaude.ps1",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/reclaude.ps1"),
-    ),
-    (
         "scripts/wrappers/bin/codex",
         include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/codex"),
     ),
     (
         "scripts/wrappers/bin/codex.ps1",
         include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/codex.ps1"),
-    ),
-    (
-        "scripts/wrappers/bin/codewhale",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/codewhale"),
-    ),
-    (
-        "scripts/wrappers/bin/codewhale.ps1",
-        include_bytes!(
-            "../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/codewhale.ps1"
-        ),
-    ),
-    (
-        "scripts/wrappers/bin/codux-ssh",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/codux-ssh"),
-    ),
-    (
-        "scripts/wrappers/bin/codux-ssh.ps1",
-        include_bytes!(
-            "../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/codux-ssh.ps1"
-        ),
-    ),
-    (
-        "scripts/wrappers/bin/codux-db",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/codux-db"),
-    ),
-    (
-        "scripts/wrappers/bin/codux-db.ps1",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/codux-db.ps1"),
     ),
     (
         "scripts/wrappers/bin/codux-worktree",
@@ -115,74 +79,12 @@ const RUNTIME_ASSETS: &[(&str, &[u8])] = &[
         ),
     ),
     (
-        "scripts/wrappers/bin/kiro-cli",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/kiro-cli"),
-    ),
-    (
-        "scripts/wrappers/bin/kiro-cli.ps1",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/kiro-cli.ps1"),
-    ),
-    (
-        "scripts/wrappers/bin/kimi",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/kimi"),
-    ),
-    (
-        "scripts/wrappers/bin/kimi-code",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/kimi-code"),
-    ),
-    (
-        "scripts/wrappers/bin/kimi-code.ps1",
-        include_bytes!(
-            "../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/kimi-code.ps1"
-        ),
-    ),
-    (
-        "scripts/wrappers/bin/kimi.ps1",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/kimi.ps1"),
-    ),
-    (
-        "scripts/wrappers/bin/mimo",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/mimo"),
-    ),
-    (
-        "scripts/wrappers/bin/mimo.ps1",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/mimo.ps1"),
-    ),
-    (
         "scripts/wrappers/bin/opencode",
         include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/opencode"),
     ),
     (
         "scripts/wrappers/bin/opencode.ps1",
         include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/opencode.ps1"),
-    ),
-    (
-        "scripts/wrappers/bin/omp",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/omp"),
-    ),
-    (
-        "scripts/wrappers/bin/omp.ps1",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/bin/omp.ps1"),
-    ),
-    (
-        "scripts/wrappers/managed-config/omp.yml",
-        include_bytes!(
-            "../../../../apps/desktop/runtime-assets/scripts/wrappers/managed-config/omp.yml"
-        ),
-    ),
-    (
-        "scripts/wrappers/codux-ssh-expect.exp",
-        include_bytes!(
-            "../../../../apps/desktop/runtime-assets/scripts/wrappers/codux-ssh-expect.exp"
-        ),
-    ),
-    (
-        "scripts/wrappers/codux-ssh.ps1",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/codux-ssh.ps1"),
-    ),
-    (
-        "scripts/wrappers/codux-db.ps1",
-        include_bytes!("../../../../apps/desktop/runtime-assets/scripts/wrappers/codux-db.ps1"),
     ),
     (
         "scripts/wrappers/dmux-ai-state.ps1",

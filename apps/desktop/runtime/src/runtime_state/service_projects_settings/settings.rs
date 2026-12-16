@@ -36,13 +36,6 @@ impl RuntimeService {
         if previous.language != settings.language {
             sync_process_locale_preference(settings);
         }
-        if previous.icon_style != settings.icon_style {
-            let _ = app_icon::apply_app_icon(&settings.icon_style);
-        }
-        if previous.sleep_mode != settings.sleep_mode {
-            self.power_manager
-                .set_sleep_prevention(settings.sleep_mode.clone())?;
-        }
         if previous.remote != settings.remote {
             let _ = RemoteService::new(self.support_dir.clone()).sync_settings_background();
         }
@@ -120,14 +113,6 @@ impl RuntimeService {
         self.update_settings_with_side_effects(|settings| settings.set_theme_color(theme_color))
     }
 
-    pub fn cycle_icon_style(&self) -> Result<SettingsSummary, String> {
-        self.update_settings_with_side_effects(|settings| settings.cycle_icon_style())
-    }
-
-    pub fn set_icon_style(&self, icon_style: &str) -> Result<SettingsSummary, String> {
-        self.update_settings_with_side_effects(|settings| settings.set_icon_style(icon_style))
-    }
-
     pub fn set_window_style(&self, window_style: &str) -> Result<SettingsSummary, String> {
         self.update_settings_with_side_effects(|settings| settings.set_window_style(window_style))
     }
@@ -136,16 +121,24 @@ impl RuntimeService {
         self.update_settings_with_side_effects(|settings| settings.set_window_opacity(percent))
     }
 
-    pub fn toggle_dock_badge(&self) -> Result<SettingsSummary, String> {
-        self.update_settings_with_side_effects(|settings| settings.toggle_dock_badge())
-    }
-
     pub fn cycle_language(&self) -> Result<SettingsSummary, String> {
         self.update_settings_with_side_effects(|settings| settings.cycle_language())
     }
 
     pub fn set_language(&self, language: &str) -> Result<SettingsSummary, String> {
         self.update_settings_with_side_effects(|settings| settings.set_language(language))
+    }
+
+    pub fn add_custom_open_application(&self, app_path: &str) -> Result<SettingsSummary, String> {
+        self.update_settings_with_side_effects(|settings| {
+            settings.add_custom_open_application(app_path)
+        })
+    }
+
+    pub fn remove_custom_open_application(&self, id: &str) -> Result<SettingsSummary, String> {
+        self.update_settings_with_side_effects(|settings| {
+            settings.remove_custom_open_application(id)
+        })
     }
 
     pub fn toggle_developer_hud(&self) -> Result<SettingsSummary, String> {

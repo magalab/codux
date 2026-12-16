@@ -35,7 +35,6 @@ fn app_runtime_ready_marks_selected_project_active_and_returns_startup_snapshots
     assert!(snapshot.window_state.project_activity.visible);
     assert!(snapshot.window_state.project_activity.focused);
     assert_eq!(snapshot.window_state.attention_count, 0);
-    assert_eq!(snapshot.window_state.dock_badge_count, None);
     assert_eq!(snapshot.terminal_layouts.layouts.len(), 0);
     assert_eq!(snapshot.ai_runtime_state.sessions.len(), 0);
     let _ = fs::remove_dir_all(support_dir);

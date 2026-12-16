@@ -138,61 +138,6 @@ pub(super) fn theme_color_grid(selected: &str, cx: &mut Context<CoduxApp>) -> An
     )
 }
 
-pub(super) fn app_icon_grid(
-    selected: &str,
-    language: &str,
-    cx: &mut Context<CoduxApp>,
-) -> AnyElement {
-    settings_selectable_tile_rows(
-        icon_style_values()
-            .into_iter()
-            .map(|item| {
-                let selected = selected == item.value;
-                let value = item.value;
-                let label = settings_text(language, item.label_key, item.fallback);
-                settings_selectable_tile(
-                    format!("settings-app-icon-{value}"),
-                    label,
-                    app_icon_preview(item.value, selected),
-                    cx,
-                    move |app, _event, window, cx| {
-                        app.set_icon_style(value.to_string(), window, cx)
-                    },
-                )
-            })
-            .collect(),
-        4,
-        px(14.0),
-    )
-}
-
-pub(super) fn app_icon_preview(style: &'static str, selected: bool) -> AnyElement {
-    let path = app_icon_asset_path(style);
-    div()
-        .relative()
-        .size(px(52.0))
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(img(path).size(px(48.0)).object_fit(ObjectFit::Contain))
-        .child(
-            div()
-                .absolute()
-                .left(px(2.0))
-                .top(px(2.0))
-                .size(px(48.0))
-                .rounded(px(12.0))
-                .border_2()
-                .border_color(
-                    color(if selected { 0xFFFFFF } else { 0x000000 }).opacity(if selected {
-                        1.0
-                    } else {
-                        0.0
-                    }),
-                ),
-        )
-        .into_any_element()
-}
 pub(super) fn settings_appearance_pane(
     settings: &SettingsSummary,
     vibrancy_slider: Option<gpui::Entity<gpui_component::slider::SliderState>>,
@@ -249,22 +194,6 @@ pub(super) fn settings_appearance_pane(
             cx,)
         .into_any_element(),
     ];
-
-    if cfg!(target_os = "macos") {
-        cards.push(
-            settings_card(
-                Some(settings_text(language, "settings.app_icon", "App Icon")),
-                Some(settings_text(
-                    language,
-                    "settings.app_icon.restart_message",
-                    "Icon changes fully apply after restart.",
-                )),
-                vec![app_icon_grid(&settings.icon_style, language, cx)],
-                cx,
-            )
-            .into_any_element(),
-        );
-    }
 
     // App Style sits at the top of the Appearance pane.
     cards.insert(0, appearance_style_card(vibrancy_slider, language, cx));

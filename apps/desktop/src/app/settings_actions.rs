@@ -232,9 +232,6 @@ impl CoduxApp {
         self.state.settings = settings_with_active_restart_locked_values(&settings);
         self.state.remote = self.runtime_service.reload_remote();
         self.state.notifications = self.runtime_service.reload_notifications();
-        self.state.power = self
-            .runtime_service
-            .power_summary(&self.state.settings.sleep_mode);
         self.state.refresh_ai_history_stats();
     }
 
@@ -456,27 +453,6 @@ impl CoduxApp {
         self.invalidate_ui_region(cx, UiRegion::Root);
     }
 
-    pub(super) fn set_icon_style(
-        &mut self,
-        icon_style: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.save_settings_async(
-            "set_icon_style",
-            "saving icon style",
-            move |service| service.set_icon_style(&icon_style),
-            |app, settings, cx| {
-                app.apply_async_settings_summary(settings);
-                let _ = codux_runtime::app_icon::apply_app_icon(&app.state.settings.icon_style);
-                app.status_message = format!("icon style saved: {}", app.state.settings.icon_style);
-                app.invalidate_ui_region(cx, UiRegion::Root);
-            },
-            cx,
-        );
-        self.invalidate_ui_region(cx, UiRegion::Root);
-    }
-
     /// Push the persisted appearance opacity into the render-time theme state.
     /// A single opacity drives the whole UI; the terminal body derives a more
     /// opaque value from it in `theme::terminal_alpha`.
@@ -530,28 +506,6 @@ impl CoduxApp {
         );
     }
 
-    pub(super) fn toggle_dock_badge(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.save_settings_async(
-            "toggle_dock_badge",
-            "saving dock badge",
-            |service| service.toggle_dock_badge(),
-            |app, settings, cx| {
-                app.apply_async_settings_summary(settings);
-                app.status_message = format!(
-                    "dock badge saved: {}",
-                    if app.state.settings.shows_dock_badge {
-                        "on"
-                    } else {
-                        "off"
-                    }
-                );
-                app.invalidate_ui_region(cx, UiRegion::Root);
-            },
-            cx,
-        );
-        self.invalidate_ui_region(cx, UiRegion::Root);
-    }
-
     pub(super) fn set_language(
         &mut self,
         language: String,
@@ -587,22 +541,106 @@ impl CoduxApp {
         self.invalidate_ui_region(cx, UiRegion::Root);
     }
 
+    pub(in crate::app) fn add_custom_open_application_from_dialog(
+        &mut self,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let locale = locale_from_language_setting(&self.state.settings.language);
+        let filters = if cfg!(target_os = "macos") {
+            vec![codux_runtime::dialog::DialogFilter {
+                _name: "Applications".to_string(),
+                extensions: vec!["app".to_string()],
+            }]
+        } else if cfg!(target_os = "windows") {
+            vec![codux_runtime::dialog::DialogFilter {
+                _name: "Applications".to_string(),
+                extensions: vec!["exe".to_string(), "cmd".to_string(), "bat".to_string()],
+            }]
+        } else {
+            Vec::new()
+        };
+        let default_path = if cfg!(target_os = "macos") {
+            Some("/Applications".to_string())
+        } else {
+            None
+        };
+        let request = codux_runtime::dialog::LocalizedOpenDialogRequest {
+            title: translate(
+                &locale,
+                "settings.custom_open_apps.dialog_title",
+                "Add Application",
+            ),
+            message: translate(
+                &locale,
+                "settings.custom_open_apps.dialog_message",
+                "Choose an application to open projects with.",
+            ),
+            prompt: translate(&locale, "common.add", "Add"),
+            default_path,
+            filters,
+            directory: false,
+            multiple: false,
+            can_create_directories: Some(false),
+        };
+        let runtime_service = self.runtime_service.clone();
+        cx.spawn(async move |this: gpui::WeakEntity<Self>, cx| {
+            let result = codux_runtime::async_runtime::spawn_blocking(move || {
+                let paths = runtime_service.localized_open_dialog(request)?;
+                let Some(path) = paths.and_then(|items| items.into_iter().next()) else {
+                    return Ok::<Option<SettingsSummary>, String>(None);
+                };
+                let summary = runtime_service.add_custom_open_application(&path)?;
+                Ok(Some(summary))
+            })
+            .await
+            .map_err(|error| error.to_string())
+            .and_then(|inner| inner);
+
+            let _ = this.update(cx, |app, cx| match result {
+                Ok(Some(settings)) => {
+                    app.apply_async_settings_summary(settings);
+                    app.reload_project_open_applications_async(cx);
+                    app.status_message = "custom application added".to_string();
+                    app.invalidate_ui_region(cx, UiRegion::Root);
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    app.status_message = format!("failed to add custom application: {error}");
+                    app.invalidate_status_bar(cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    pub(in crate::app) fn remove_custom_open_application(
+        &mut self,
+        id: String,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.save_settings_async(
+            "remove_custom_open_application",
+            "removing custom application",
+            move |service| service.remove_custom_open_application(&id),
+            |app, settings, cx| {
+                app.apply_async_settings_summary(settings);
+                app.reload_project_open_applications_async(cx);
+                app.status_message = "custom application removed".to_string();
+                app.invalidate_ui_region(cx, UiRegion::Root);
+            },
+            cx,
+        );
+    }
+
     pub(super) fn toggle_developer_hud(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.run_settings_task_async(
+        self.save_settings_async(
             "toggle_developer_hud",
             "saving developer HUD",
-            |service| {
-                let settings = service.toggle_developer_hud()?;
-                let performance = settings
-                    .developer_hud
-                    .then(codux_runtime::performance::PerformanceService::summary);
-                Ok((settings, performance))
-            },
-            |app, (settings, performance), cx| {
+            |service| service.toggle_developer_hud(),
+            |app, settings, cx| {
                 app.apply_async_settings_summary(settings);
-                if let Some(performance) = performance {
-                    app.state.performance = performance;
-                }
                 app.normalize_selected_ai_provider();
                 app.status_message = "developer HUD setting saved".to_string();
                 app.invalidate_ui_region(cx, UiRegion::Root);
@@ -969,26 +1007,6 @@ impl CoduxApp {
             },
             cx,
         );
-        self.invalidate_ui_region(cx, UiRegion::Root);
-    }
-
-    pub(super) fn set_sleep_mode(
-        &mut self,
-        mode: String,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match self.runtime_service.set_sleep_mode(&mode) {
-            Ok((settings, power)) => {
-                self.apply_settings_summary(settings);
-                self.state.power = power;
-                self.status_message = format!(
-                    "sleep prevention mode saved: {}",
-                    self.state.settings.sleep_mode
-                );
-            }
-            Err(error) => self.status_message = format!("failed to save sleep mode: {error}"),
-        }
         self.invalidate_ui_region(cx, UiRegion::Root);
     }
 

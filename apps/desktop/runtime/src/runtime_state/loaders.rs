@@ -161,19 +161,6 @@ fn load_notifications(support_dir: &Path) -> NotificationSummary {
     NotificationService::new(support_dir.to_path_buf()).summary()
 }
 
-fn load_ssh(support_dir: &Path, runtime_assets: PathBuf) -> SSHSummary {
-    SSHService::new(support_dir.to_path_buf(), runtime_assets).summary()
-}
-
-fn load_db(support_dir: &Path, runtime_assets: PathBuf, project_id: Option<&str>) -> DBSummary {
-    DBService::new(
-        support_dir.to_path_buf(),
-        runtime_assets,
-        project_id.map(str::to_string),
-    )
-    .summary()
-}
-
 fn load_terminal_layout(support_dir: &Path, project_id: Option<&str>) -> TerminalLayoutSummary {
     TerminalLayoutService::new(support_dir.to_path_buf()).load(project_id)
 }
@@ -221,10 +208,6 @@ fn load_ai_runtime_state(
 
 fn load_remote(support_dir: &Path) -> RemoteSummary {
     RemoteService::new(support_dir.to_path_buf()).summary()
-}
-
-fn load_performance() -> PerformanceSummary {
-    PerformanceService::summary()
 }
 
 fn load_tool_permissions(support_dir: &Path) -> ToolPermissionsSummary {

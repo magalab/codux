@@ -22,8 +22,6 @@ pub(in crate::app) struct StatusBarSnapshot {
     developer_hud: bool,
     runtime_ready: bool,
     runtime_queue_busy: bool,
-    cpu_label: String,
-    memory_label: String,
     ai_index_count: usize,
     ai_error: Option<String>,
     memory_queued: i64,
@@ -92,8 +90,6 @@ impl CoduxApp {
             developer_hud: self.state.settings.developer_hud,
             runtime_ready: self.runtime_ready,
             runtime_queue_busy: self.runtime_queue_busy,
-            cpu_label: self.state.performance.cpu_label.clone(),
-            memory_label: self.state.performance.memory_label.clone(),
             ai_index_count: self.ai_history_active_index_count,
             ai_error: self.state.ai_global_history.error.clone(),
             memory_queued: self.state.memory_manager.extraction.queued,
@@ -236,21 +232,7 @@ fn status_bar_content(
                     snapshot.runtime_queue_busy,
                     &snapshot.language,
                 ))
-                .child(status_separator())
-                .when(snapshot.developer_hud, |this| {
-                    this.child(status_metric(
-                        "status-performance-cpu",
-                        "CPU",
-                        snapshot.cpu_label.clone(),
-                    ))
-                    .child(status_separator())
-                    .child(status_metric(
-                        "status-performance-memory",
-                        "MEM",
-                        snapshot.memory_label.clone(),
-                    ))
-                    .child(status_separator())
-                }),
+                .child(status_separator()),
         )
         .child(
             div()
@@ -446,30 +428,6 @@ fn status_sync_action_button(
             )
         })
         .child(div().text_color(color(theme::TEXT)).child(label))
-}
-
-fn status_metric(id: &'static str, label: &'static str, value: String) -> impl IntoElement {
-    div()
-        .id(id)
-        .h(px(20.0))
-        .px(px(6.0))
-        .flex()
-        .items_center()
-        .gap(px(5.0))
-        .text_size(rems(0.75))
-        .text_color(color(theme::TEXT_MUTED))
-        .child(
-            div()
-                .mt(px(1.0))
-                .text_color(color(theme::TEXT_DIM))
-                .child(label),
-        )
-        .child(
-            div()
-                .mt(px(1.0))
-                .text_color(color(theme::TEXT))
-                .child(value),
-        )
 }
 
 fn status_ai_segment(

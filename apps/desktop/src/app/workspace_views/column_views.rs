@@ -228,15 +228,6 @@ impl Render for WorkspaceAssistantView {
                         AssistantPanel::AIStats => self.app_entity.update(cx, |app, cx| {
                             gpui::AnyView::from(app.ai_stats_sidebar_view(cx)).into_any_element()
                         }),
-                        AssistantPanel::ServerInfo => self.app_entity.update(cx, |app, cx| {
-                            gpui::AnyView::from(app.server_info_sidebar_view(cx)).into_any_element()
-                        }),
-                        AssistantPanel::Ssh => self.app_entity.update(cx, |app, cx| {
-                            gpui::AnyView::from(app.ssh_sidebar_view(cx)).into_any_element()
-                        }),
-                        AssistantPanel::DB => self.app_entity.update(cx, |app, cx| {
-                            gpui::AnyView::from(app.db_sidebar_view(cx)).into_any_element()
-                        }),
                         AssistantPanel::FileManager => self.app_entity.update(cx, |app, cx| {
                             gpui::AnyView::from(app.file_sidebar_view(cx))
                                 .cached(
@@ -259,14 +250,10 @@ impl Render for WorkspaceAssistantView {
 }
 
 pub(super) fn assistant_panel_available(
-    panel: AssistantPanel,
+    _panel: AssistantPanel,
     snapshot: &WorkspaceAssistantSnapshot,
 ) -> bool {
-    match panel {
-        AssistantPanel::Ssh => true,
-        AssistantPanel::ServerInfo => snapshot.has_project,
-        _ => snapshot.has_project,
-    }
+    snapshot.has_project
 }
 
 pub(super) fn workspace_toolbar_fingerprint(app: &CoduxApp) -> u64 {
@@ -294,11 +281,6 @@ pub(super) fn workspace_toolbar_fingerprint(app: &CoduxApp) -> u64 {
                 )
             })
             .collect::<Vec<_>>(),
-        workspace_view_hash(&(
-            app.state.daily_level.tokens,
-            app.state.daily_level.current_tier.id.clone(),
-            app.state.daily_level.current_tier.min,
-        )),
     ))
 }
 
@@ -320,9 +302,6 @@ fn workspace_view_key(view: WorkspaceView) -> &'static str {
 fn assistant_panel_key(panel: Option<AssistantPanel>) -> &'static str {
     match panel {
         Some(AssistantPanel::AIStats) => "ai_stats",
-        Some(AssistantPanel::ServerInfo) => "server_info",
-        Some(AssistantPanel::Ssh) => "ssh",
-        Some(AssistantPanel::DB) => "db",
         Some(AssistantPanel::FileManager) => "file_manager",
         Some(AssistantPanel::Git) => "git",
         None => "none",

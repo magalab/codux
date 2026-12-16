@@ -36,35 +36,6 @@ pub(super) fn settings_general_pane(
                 )
                 .into_any_element(),
                 settings_row(
-                    settings_text(language, "settings.dock_badge", "Dock Badge"),
-                    None,
-                    settings_toggle(
-                        "settings-dock-badge",
-                        settings.shows_dock_badge,
-                        cx,
-                        |app, window, cx| app.toggle_dock_badge(window, cx),
-                    ),
-                )
-                .into_any_element(),
-                settings_row(
-                    settings_text(language, "settings.sleep_prevention", "Prevent System Sleep"),
-                    Some(settings_text(
-                        language,
-                        "settings.sleep_prevention.help",
-                        "Allows the display to turn off, but prevents this device from idle sleeping while enabled.",
-                    )),
-                    settings_select_impl(
-                        "settings-sleep-mode",
-                        &settings.sleep_mode,
-                        sleep_mode_options(language),
-                        window,
-                        cx,
-                        language,
-                        |app, value, window, cx| app.set_sleep_mode(value, window, cx),
-                    ),
-                )
-                .into_any_element(),
-                settings_row(
                     settings_text(language, "settings.file_open_default", "File Open Default"),
                     Some(settings_text(
                         language,
@@ -85,6 +56,7 @@ pub(super) fn settings_general_pane(
             ],
             cx,)
         .into_any_element(),
+        custom_open_applications_card(settings, language, cx),
         settings_card(
             None,
             None,
@@ -378,4 +350,67 @@ pub(super) fn update_status_text(update: &UpdateSummary, language: &str) -> Stri
             "Update checks are turned off.",
         )
     }
+}
+
+fn custom_open_applications_card(
+    settings: &SettingsSummary,
+    language: &str,
+    cx: &mut Context<CoduxApp>,
+) -> AnyElement {
+    let mut rows: Vec<AnyElement> = settings
+        .custom_open_applications
+        .iter()
+        .map(|app| {
+            let app_id = app.id.clone();
+            let remove_id = format!("settings-remove-custom-app-{}", app.id);
+            let remove_label = settings_text(language, "common.remove", "Remove");
+            settings_row(
+                app.label.clone(),
+                Some(app.path.clone()),
+                settings_small_button(
+                    remove_id,
+                    remove_label,
+                    cx,
+                    move |app, _event, window, cx| {
+                        app.remove_custom_open_application(app_id.clone(), window, cx);
+                    },
+                ),
+            )
+            .into_any_element()
+        })
+        .collect();
+
+    rows.push(
+        settings_row(
+            settings_text(
+                language,
+                "settings.custom_open_apps.add",
+                "Add Custom Application",
+            ),
+            Some(settings_text(
+                language,
+                "settings.custom_open_apps.help",
+                "Add external editors or terminals to the workspace Open menu.",
+            )),
+            settings_small_button(
+                "settings-add-custom-open-app",
+                settings_text(language, "common.add", "Add"),
+                cx,
+                |app, _event, window, cx| app.add_custom_open_application_from_dialog(window, cx),
+            ),
+        )
+        .into_any_element(),
+    );
+
+    settings_card(
+        Some(settings_text(
+            language,
+            "settings.custom_open_apps.section",
+            "Open With Applications",
+        )),
+        None,
+        rows,
+        cx,
+    )
+    .into_any_element()
 }

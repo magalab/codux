@@ -29,11 +29,6 @@ impl CoduxApp {
         let runtime = RuntimeInventory::load();
         let runtime_service = RuntimeService::new(state.support_dir.clone());
         let _ = runtime_service.recover_interrupted_memory_extraction_queue();
-        let power_sync_error = runtime_service.start_power_settings_sync().err();
-        state.power = runtime_service.power_summary(&state.settings.sleep_mode);
-        if let Some(error) = power_sync_error {
-            state.power.error = Some(error);
-        }
         let tool_permissions = state.tool_permissions.clone();
         let ready_snapshot = runtime_service.app_runtime_ready(true, window.is_window_active());
         state.remote = ready_snapshot.remote.clone();
@@ -331,8 +326,6 @@ impl CoduxApp {
             memory_manager_refreshing: false,
             memory_manager_refresh_generation: 0,
             memory_project_profile_refreshing: false,
-            performance_refresh_in_flight: false,
-            pending_performance_refresh: None,
             today_level_day_start: codux_runtime::ai_history_normalized::local_day_start_seconds(
                 app_now_seconds(),
             ),
@@ -406,9 +399,6 @@ impl CoduxApp {
             workspace_body_view: None,
             workspace_assistant_view: None,
             ai_stats_sidebar_view: None,
-            server_info_sidebar_view: None,
-            ssh_sidebar_view: None,
-            db_sidebar_view: None,
             git_sidebar_view: None,
             git_files_panel_view: None,
             git_history_panel_view: None,
@@ -578,61 +568,6 @@ impl CoduxApp {
             });
         })
         .detach();
-    }
-
-    pub(super) fn apply_pending_performance_refresh(&mut self) -> bool {
-        let Some(performance) = self.pending_performance_refresh.take() else {
-            return false;
-        };
-        let changed = self.state.performance.cpu_label != performance.cpu_label
-            || self.state.performance.memory_label != performance.memory_label;
-        if changed {
-            self.state.performance = performance;
-        }
-        changed
-    }
-
-    pub(super) fn spawn_performance_refresh(&mut self, cx: &mut Context<Self>) {
-        if !self.state.settings.developer_hud {
-            return;
-        }
-        let scheduler_key = "performance_refresh";
-        let policy = ScheduledWorkPolicy::new(0.5, 0.5);
-        if self.performance_refresh_in_flight {
-            self.record_ui_scheduler_event("skip_busy", scheduler_key);
-            return;
-        }
-        if !self.begin_scheduled_work(scheduler_key, policy) {
-            return;
-        }
-        self.performance_refresh_in_flight = true;
-
-        cx.spawn(async move |this: gpui::WeakEntity<Self>, cx| {
-            let performance =
-                codux_runtime::async_runtime::spawn_blocking(PerformanceService::summary)
-                    .await
-                    .ok();
-
-            let _ = this.update(cx, |app, _cx| {
-                app.performance_refresh_in_flight = false;
-                app.finish_scheduled_work(scheduler_key);
-                if let Some(performance) = performance {
-                    app.pending_performance_refresh = Some(performance);
-                }
-            });
-        })
-        .detach();
-    }
-
-    pub(super) fn performance_refresh_interval_seconds(&self) -> u64 {
-        self.state
-            .settings
-            .developer_refresh
-            .trim()
-            .parse::<u64>()
-            .ok()
-            .filter(|seconds| *seconds > 0)
-            .unwrap_or(3)
     }
 
     pub(super) fn shutdown_runtime_state_from_drop(&mut self) {

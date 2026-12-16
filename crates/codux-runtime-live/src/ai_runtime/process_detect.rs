@@ -229,21 +229,4 @@ mod tests {
         assert_eq!(detected.get("t").map(String::as_str), Some("codex"));
     }
 
-    #[test]
-    fn detects_kiro_cli_runtime_processes_but_not_stale_kiro_wrapper_name() {
-        let rows = vec![row(100, 1, "/bin/zsh"), row(101, 100, "kiro-cli")];
-        let detected = detect_from_rows(&[("t".to_string(), 100)], &rows);
-        assert_eq!(detected.get("t").map(String::as_str), Some("kiro"));
-
-        let rows = vec![
-            row(150, 1, "/bin/zsh"),
-            row(151, 150, "kiro-cli"),
-            row(152, 151, "/Users/me/.local/bin/kiro-cli-chat acp"),
-        ];
-        let detected = detect_from_rows(&[("t".to_string(), 150)], &rows);
-        assert_eq!(detected.get("t").map(String::as_str), Some("kiro"));
-
-        let rows = vec![row(200, 1, "/bin/zsh"), row(201, 200, "kiro")];
-        assert!(detect_from_rows(&[("t".to_string(), 200)], &rows).is_empty());
-    }
 }

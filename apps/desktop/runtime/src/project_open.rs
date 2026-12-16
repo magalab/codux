@@ -13,6 +13,14 @@ pub struct ProjectOpenApplicationSummary {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+pub struct CustomOpenApplication {
+    pub id: String,
+    pub label: String,
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct ProjectOpenApplicationRequest {
     pub project_path: String,
     pub application_id: String,
@@ -54,13 +62,6 @@ macro_rules! project_open_application_spec {
 
 const PROJECT_OPEN_APPLICATIONS: &[ProjectOpenApplicationSpec] = &[
     project_open_application_spec!(
-        "vscode",
-        "VS Code",
-        "primary",
-        &["com.microsoft.VSCode"],
-        &["code"]
-    ),
-    project_open_application_spec!(
         "terminal",
         "Terminal",
         "primary",
@@ -72,109 +73,16 @@ const PROJECT_OPEN_APPLICATIONS: &[ProjectOpenApplicationSpec] = &[
             "xfce4-terminal"
         ]
     ),
-    project_open_application_spec!(
-        "iterm",
-        "iTerm2",
-        "primary",
-        &["com.googlecode.iterm2"],
-        &["iterm2"]
-    ),
-    project_open_application_spec!(
-        "ghostty",
-        "Ghostty",
-        "primary",
-        &["com.mitchellh.ghostty"],
-        &["ghostty"]
-    ),
-    project_open_application_spec!(
-        "xcode",
-        "Xcode",
-        "primary",
-        &["com.apple.dt.Xcode"],
-        &["xed"]
-    ),
-    project_open_application_spec!(
-        "intellijIdea",
-        "IntelliJ IDEA",
-        "ide",
-        &["com.jetbrains.intellij", "com.jetbrains.intellij.ce"],
-        &["idea", "idea64"]
-    ),
-    project_open_application_spec!(
-        "webStorm",
-        "WebStorm",
-        "ide",
-        &["com.jetbrains.WebStorm"],
-        &["webstorm"]
-    ),
-    project_open_application_spec!(
-        "phpStorm",
-        "PhpStorm",
-        "ide",
-        &["com.jetbrains.PhpStorm"],
-        &["phpstorm"]
-    ),
-    project_open_application_spec!(
-        "pyCharm",
-        "PyCharm",
-        "ide",
-        &["com.jetbrains.pycharm", "com.jetbrains.pycharm.ce"],
-        &["pycharm"]
-    ),
-    project_open_application_spec!(
-        "goLand",
-        "GoLand",
-        "ide",
-        &["com.jetbrains.goland"],
-        &["goland"]
-    ),
-    project_open_application_spec!(
-        "clion",
-        "CLion",
-        "ide",
-        &["com.jetbrains.CLion"],
-        &["clion"]
-    ),
-    project_open_application_spec!(
-        "rider",
-        "Rider",
-        "ide",
-        &["com.jetbrains.rider"],
-        &["rider"]
-    ),
-    project_open_application_spec!(
-        "androidStudio",
-        "Android Studio",
-        "ide",
-        &["com.google.android.studio"],
-        &["studio", "android-studio"]
-    ),
-    project_open_application_spec!(
-        "cursor",
-        "Cursor",
-        "ide",
-        &["com.todesktop.230313mzl4w4u92", "com.yuxin.CursorPro"],
-        &["cursor"]
-    ),
-    project_open_application_spec!("zed", "Zed", "ide", &["dev.zed.Zed"], &["zed"]),
-    project_open_application_spec!(
-        "sublimeText",
-        "Sublime Text",
-        "ide",
-        &["com.sublimetext.4", "com.sublimetext.3"],
-        &["subl", "sublime_text"]
-    ),
-    project_open_application_spec!(
-        "windsurf",
-        "Windsurf",
-        "ide",
-        &["com.exafunction.windsurf"],
-        &["windsurf"]
-    ),
 ];
 
 pub fn project_open_applications() -> Vec<ProjectOpenApplicationSummary> {
-    PROJECT_OPEN_APPLICATIONS
+    project_open_applications_with_custom(&[])
+}
+
+pub fn project_open_applications_with_custom(
+    custom: &[CustomOpenApplication],
+) -> Vec<ProjectOpenApplicationSummary> {
+    let mut items: Vec<ProjectOpenApplicationSummary> = PROJECT_OPEN_APPLICATIONS
         .iter()
         .map(|spec| ProjectOpenApplicationSummary {
             id: spec.id.to_string(),
@@ -182,13 +90,41 @@ pub fn project_open_applications() -> Vec<ProjectOpenApplicationSummary> {
             category: spec.category.to_string(),
             installed: project_open_application_installed(spec),
         })
-        .collect()
+        .collect();
+
+    for app in custom {
+        let id = app.id.trim();
+        let label = app.label.trim();
+        let path = app.path.trim();
+        if id.is_empty() || label.is_empty() || path.is_empty() {
+            continue;
+        }
+        items.push(ProjectOpenApplicationSummary {
+            id: id.to_string(),
+            label: label.to_string(),
+            category: "custom".to_string(),
+            installed: custom_open_application_installed(path),
+        });
+    }
+
+    items
 }
 
 pub fn project_open_in_application(request: ProjectOpenApplicationRequest) -> Result<(), String> {
+    project_open_in_application_with_custom(request, &[])
+}
+
+pub fn project_open_in_application_with_custom(
+    request: ProjectOpenApplicationRequest,
+    custom: &[CustomOpenApplication],
+) -> Result<(), String> {
     let path = PathBuf::from(request.project_path.trim());
     if !path.is_dir() {
         return Err("Project path does not exist.".to_string());
+    }
+
+    if let Some(custom_app) = custom.iter().find(|item| item.id == request.application_id) {
+        return open_project_path_in_custom_application(&path, custom_app);
     }
 
     let spec = PROJECT_OPEN_APPLICATIONS
@@ -197,6 +133,83 @@ pub fn project_open_in_application(request: ProjectOpenApplicationRequest) -> Re
         .ok_or_else(|| "Unsupported application.".to_string())?;
 
     open_project_path_in_application(&path, spec)
+}
+
+pub fn derive_custom_application_label(app_path: &str) -> String {
+    let trimmed = app_path.trim().trim_end_matches(['/', '\\']);
+    let file_name = trimmed.rsplit(['/', '\\']).next().unwrap_or(trimmed);
+    for suffix in [".app", ".APP", ".exe", ".EXE", ".cmd", ".CMD", ".bat", ".BAT"] {
+        if let Some(stripped) = file_name.strip_suffix(suffix)
+            && !stripped.is_empty()
+        {
+            return stripped.to_string();
+        }
+    }
+    file_name.to_string()
+}
+
+fn custom_open_application_installed(app_path: &str) -> bool {
+    let path = Path::new(app_path);
+    if path.exists() {
+        return true;
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        return command_in_path(app_path);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        false
+    }
+}
+
+fn open_project_path_in_custom_application(
+    project_path: &Path,
+    app: &CustomOpenApplication,
+) -> Result<(), String> {
+    let app_path = app.path.trim();
+    if app_path.is_empty() {
+        return Err(format!("{} path is empty.", app.label));
+    }
+    let is_alacritty = derive_custom_application_label(app_path).eq_ignore_ascii_case("alacritty");
+
+    #[cfg(target_os = "macos")]
+    {
+        let mut command = Command::new("open");
+        if is_alacritty {
+            command.args([
+                "-n",
+                "-a",
+                app_path,
+                "--args",
+                "--working-directory",
+                &project_path.display().to_string(),
+            ]);
+        } else {
+            command.args(["-a", app_path, &project_path.display().to_string()]);
+        }
+        command.spawn().map(|_| ()).map_err(|error| error.to_string())
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let mut launch = Command::new(app_path);
+        if is_alacritty {
+            launch.arg("--working-directory").arg(project_path);
+        } else {
+            launch.arg(project_path);
+        }
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            launch.creation_flags(CREATE_NO_WINDOW);
+        }
+        launch
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
 }
 
 pub fn project_reveal_in_file_manager(project_path: &str) -> Result<(), String> {
@@ -282,15 +295,6 @@ fn open_project_path_in_application(
             }
         }
 
-        if spec.id == "vscode" {
-            let url = format!("vscode://file{}", path.display());
-            return Command::new("open")
-                .arg(url)
-                .spawn()
-                .map(|_| ())
-                .map_err(|error| error.to_string());
-        }
-
         Err(format!("{} not found.", spec.label))
     }
 
@@ -344,14 +348,39 @@ mod tests {
     use super::*;
 
     #[test]
-    fn project_open_applications_match_tauri_ids() {
+    fn project_open_applications_defaults_to_system_terminal() {
         let ids = PROJECT_OPEN_APPLICATIONS
             .iter()
             .map(|app| app.id)
             .collect::<Vec<_>>();
 
-        assert_eq!(ids.first(), Some(&"vscode"));
-        assert!(ids.contains(&"cursor"));
-        assert!(ids.contains(&"windsurf"));
+        assert_eq!(ids, vec!["terminal"]);
+    }
+
+    #[test]
+    fn custom_open_applications_derive_label_and_merge_into_list() {
+        assert_eq!(
+            derive_custom_application_label("/Applications/CotEditor.app"),
+            "CotEditor"
+        );
+        assert_eq!(
+            derive_custom_application_label("C:\\Tools\\MyEditor.exe"),
+            "MyEditor"
+        );
+
+        let dir = std::env::temp_dir();
+        let custom = vec![CustomOpenApplication {
+            id: "custom:test".to_string(),
+            label: "MyTool".to_string(),
+            path: dir.display().to_string(),
+        }];
+        let merged = project_open_applications_with_custom(&custom);
+        let found = merged
+            .iter()
+            .find(|item| item.id == "custom:test")
+            .expect("custom app should be included");
+        assert_eq!(found.label, "MyTool");
+        assert_eq!(found.category, "custom");
+        assert!(found.installed);
     }
 }

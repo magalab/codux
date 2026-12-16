@@ -8,8 +8,8 @@ use std::borrow::Cow;
 #[include = "app-icons/**/*.svg"]
 #[include = "fonts/**/*"]
 #[include = "heroicons/**/*.svg"]
-#[include = "icons/**/*"]
-#[include = "rank-icons/**/*.svg"]
+#[include = "icons/*.png"]
+#[include = "icons/*.svg"]
 struct RuntimeAssets;
 
 pub struct CoduxAssets;

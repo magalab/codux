@@ -1,8 +1,6 @@
-mod codewhale;
 mod codex;
 mod command;
 mod json;
-mod kimi;
 mod legacy;
 mod status;
 mod uninstall;

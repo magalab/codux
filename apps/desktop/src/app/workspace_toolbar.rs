@@ -1,10 +1,7 @@
 use super::*;
 use crate::app::{
     ui_helpers::{titlebar_drag_area, with_codux_tooltip},
-    workspace_daily_level::workspace_level_button,
-    workspace_shared::{
-        workspace_header_badge_button_content, workspace_header_button, workspace_i18n,
-    },
+    workspace_shared::{workspace_header_button, workspace_i18n},
 };
 use codux_runtime::{i18n::translate, settings::locale_from_language_setting};
 use gpui::Rems;
@@ -32,25 +29,6 @@ impl CoduxApp {
             WorkspaceView::Stats => 3,
         };
         let has_project_context = self.state.selected_project.is_some();
-        let remote_project_device_id = self
-            .state
-            .selected_project
-            .as_ref()
-            .and_then(|project| project.remote_device_id().map(str::to_string));
-        let connected_remote_project_device_id =
-            remote_project_device_id.as_ref().and_then(|device_id| {
-                (self.remote_link_states.get(device_id)
-                    == Some(&codux_runtime::remote::ControllerLinkState::Connected))
-                .then(|| device_id.clone())
-            });
-        let show_server_info_button = has_project_context
-            && (remote_project_device_id.is_none() || connected_remote_project_device_id.is_some());
-        let level_button = if has_project_context {
-            workspace_level_button(&self.state.daily_level, &self.state.settings.language, cx)
-                .into_any_element()
-        } else {
-            disabled_level_button(&self.state.settings.language, cx).into_any_element()
-        };
         column_header(
             // No `items_center` here: children stretch to full header height so the
             // draggable middle area fills it. Each side group centers its own content.
@@ -80,52 +58,16 @@ impl CoduxApp {
                         .flex()
                         .items_center()
                         .gap_2()
-                        .child(level_button)
-                        .child(workspace_toolbar_separator(cx))
                         .child(workspace_open_button(
                             &self.project_open_applications,
                             has_project_context,
                             &self.state.settings.language,
                             cx,
                         ))
-                        .when_some(connected_remote_project_device_id, |this, device_id| {
-                            this.child(workspace_toolbar_separator(cx)).child(
-                                workspace_remote_browser_button(
-                                    device_id,
-                                    &self.state.settings.language,
-                                    cx,
-                                ),
-                            )
-                        })
-                        .when(show_server_info_button, |this| {
-                            this.child(workspace_toolbar_separator(cx)).child(
-                                workspace_assistant_button(
-                                    "Server",
-                                    AssistantPanel::ServerInfo,
-                                    self.assistant_panel,
-                                    true,
-                                    cx,
-                                ),
-                            )
-                        })
                         .child(workspace_toolbar_separator(cx))
                         .child(workspace_assistant_button(
                             "AI",
                             AssistantPanel::AIStats,
-                            self.assistant_panel,
-                            has_project_context,
-                            cx,
-                        ))
-                        .child(workspace_assistant_button(
-                            "SSH",
-                            AssistantPanel::Ssh,
-                            self.assistant_panel,
-                            has_project_context,
-                            cx,
-                        ))
-                        .child(workspace_assistant_button(
-                            "DB",
-                            AssistantPanel::DB,
                             self.assistant_panel,
                             has_project_context,
                             cx,
@@ -156,41 +98,6 @@ impl CoduxApp {
             cx,
         )
     }
-}
-
-fn workspace_remote_browser_button(
-    device_id: String,
-    language: &str,
-    cx: &mut Context<CoduxApp>,
-) -> impl IntoElement {
-    let app_entity = cx.entity();
-    let tooltip_entity = app_entity.clone();
-    let tooltip = workspace_i18n(
-        language,
-        "workspace.web_tunnel.browser.open",
-        "Open Web Tunnel Browser",
-    );
-
-    let button = Button::new("workspace-open-remote-browser")
-        .compact()
-        .ghost()
-        .h(px(28.0))
-        .w(px(38.0))
-        .cursor_pointer()
-        .text_color(cx.theme().secondary_foreground)
-        .on_click(move |_, _window, cx| {
-            cx.update_entity(&app_entity, |app, cx| {
-                app.open_remote_project_browser_session(device_id.clone(), cx);
-            });
-        })
-        .child(Icon::new(HeroIconName::GlobeAlt).size_3p5());
-
-    with_codux_tooltip(
-        tooltip_entity,
-        "workspace-open-remote-browser-tooltip",
-        button,
-        tooltip,
-    )
 }
 
 fn workspace_open_button(
@@ -252,14 +159,16 @@ fn workspace_open_button(
                         .text_color(cx.theme().foreground),
                 )
                 .dropdown_menu(move |menu, _window, _cx| {
-                    if applications.is_empty() {
+                    let menu = if applications.is_empty() {
                         let label = workspace_i18n(
                             &language,
                             "workspace.open.installed_apps_empty",
                             "No installed apps",
                         );
                         menu.item(
-                            PopupMenuItem::new(label).icon(HeroIconName::ArrowTopRightOnSquare),
+                            PopupMenuItem::new(label)
+                                .icon(HeroIconName::ArrowTopRightOnSquare)
+                                .disabled(true),
                         )
                     } else {
                         applications.iter().fold(menu, |menu, application| {
@@ -284,7 +193,22 @@ fn workspace_open_button(
                                     }),
                             )
                         })
-                    }
+                    };
+                    let add_entity = app_entity.clone();
+                    let add_label = workspace_i18n(
+                        &language,
+                        "workspace.open.add_custom_app",
+                        "Add Application…",
+                    );
+                    menu.separator().item(
+                        PopupMenuItem::new(add_label)
+                            .icon(HeroIconName::Plus)
+                            .on_click(move |_, window, cx| {
+                                cx.update_entity(&add_entity, |app, cx| {
+                                    app.add_custom_open_application_from_dialog(window, cx);
+                                });
+                            }),
+                    )
                 }),
         )
 }
@@ -356,9 +280,6 @@ fn workspace_assistant_button(
     let button = workspace_header_button(
         match panel {
             AssistantPanel::AIStats => "workspace-assistant-ai",
-            AssistantPanel::ServerInfo => "workspace-assistant-server",
-            AssistantPanel::Ssh => "workspace-assistant-ssh",
-            AssistantPanel::DB => "workspace-assistant-db",
             AssistantPanel::FileManager => "workspace-assistant-files",
             AssistantPanel::Git => "workspace-assistant-git",
         },
@@ -391,9 +312,6 @@ fn workspace_assistant_button(
                 .child(
                     Icon::new(match panel {
                         AssistantPanel::AIStats => HeroIconName::CpuChip,
-                        AssistantPanel::ServerInfo => HeroIconName::ServerStack,
-                        AssistantPanel::Ssh => HeroIconName::CommandLine,
-                        AssistantPanel::DB => HeroIconName::CircleStack,
                         AssistantPanel::FileManager => HeroIconName::Folder,
                         AssistantPanel::Git => HeroIconName::Share,
                     })
@@ -410,9 +328,6 @@ fn workspace_assistant_button(
         cx.entity(),
         match panel {
             AssistantPanel::AIStats => "workspace-assistant-ai-tooltip",
-            AssistantPanel::ServerInfo => "workspace-assistant-server-tooltip",
-            AssistantPanel::Ssh => "workspace-assistant-ssh-tooltip",
-            AssistantPanel::DB => "workspace-assistant-db-tooltip",
             AssistantPanel::FileManager => "workspace-assistant-files-tooltip",
             AssistantPanel::Git => "workspace-assistant-git-tooltip",
         },
@@ -495,20 +410,4 @@ fn workspace_toolbar_separator(cx: &mut Context<CoduxApp>) -> impl IntoElement {
         .h(px(16.0))
         .flex_none()
         .bg(theme::divider_for_surface(cx.theme().title_bar))
-}
-
-fn disabled_level_button(language: &str, cx: &mut Context<CoduxApp>) -> impl IntoElement {
-    let label = workspace_i18n(language, "rank.iron", "Iron");
-
-    workspace_header_button("workspace-level-disabled", cx)
-        .secondary()
-        .disabled(true)
-        .opacity(0.45)
-        .text_color(cx.theme().foreground)
-        .child(workspace_header_badge_button_content(
-            HeroIconName::Minus,
-            color(theme::TEXT_MUTED),
-            label,
-            cx,
-        ))
 }

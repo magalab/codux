@@ -87,13 +87,11 @@ impl CoduxApp {
         let timer = cx.background_executor().clone();
         cx.spawn(async move |this: gpui::WeakEntity<Self>, cx| {
             let mut ticks = 0_u64;
-            let mut performance_ticks_until_refresh = 0_u64;
             let mut runtime_queue_busy_since = None;
             let mut last_runtime_queue_busy = false;
             loop {
                 timer.timer(Duration::from_millis(200)).await;
                 ticks = ticks.wrapping_add(1);
-                performance_ticks_until_refresh = performance_ticks_until_refresh.saturating_sub(1);
                 let include_slow_tick = ticks.is_multiple_of(5);
                 let include_project_activity_tick = ticks.is_multiple_of(75);
                 let include_runtime_refresh_tick = ticks.is_multiple_of(150);
@@ -110,13 +108,6 @@ impl CoduxApp {
                     .update(cx, |app, cx| {
                         if app.window_mode != AppWindowMode::Main {
                             return;
-                        }
-                        let performance_changed = app.apply_pending_performance_refresh();
-                        if performance_ticks_until_refresh == 0 && app.state.settings.developer_hud
-                        {
-                            performance_ticks_until_refresh =
-                                app.performance_refresh_interval_seconds().saturating_mul(5);
-                            app.spawn_performance_refresh(cx);
                         }
                         if include_runtime_refresh_tick {
                             app.spawn_runtime_scheduled_refresh(cx);
@@ -144,7 +135,7 @@ impl CoduxApp {
                             app.detect_project_drive_recovery(cx);
                         }
 
-                        if performance_changed || runtime_queue_busy_changed {
+                        if runtime_queue_busy_changed {
                             app.runtime_queue_busy = runtime_queue_busy;
                             app.invalidate_status_bar(cx);
                         }
@@ -246,7 +237,6 @@ impl CoduxApp {
                 );
                 app.refresh_ai_global_history_summary(cx);
                 app.refresh_window_runtime_data(cx);
-                app.maybe_prompt_github_star(cx);
             });
         })
         .detach();
@@ -338,10 +328,6 @@ impl CoduxApp {
         }
         if result.memory_events > 0 {
             self.invalidate_ui(cx, [UiRegion::WorkspaceAssistant, UiRegion::StatusBar]);
-        }
-
-        if result.dock_badge_count.is_some() {
-            self.invalidate_status_bar(cx);
         }
     }
 }

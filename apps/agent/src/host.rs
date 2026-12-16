@@ -13,17 +13,14 @@ use codux_protocol::{
     REMOTE_FILE_READ, REMOTE_FILE_READ_BLOB, REMOTE_FILE_RENAME, REMOTE_FILE_RENAMED,
     REMOTE_FILE_WRITE, REMOTE_FILE_WRITE_BLOB, REMOTE_FILE_WRITE_BYTES, REMOTE_FILE_WRITTEN,
     REMOTE_GIT_INVOKE, REMOTE_GIT_READ, REMOTE_GIT_STATUS, REMOTE_HOST_INFO, REMOTE_HOST_METRICS,
-    REMOTE_MEMORY_EXTRACT, REMOTE_MEMORY_READ, REMOTE_MEMORY_RESULT, REMOTE_PAIRING_CONFIRMED,
-    REMOTE_PAIRING_REQUEST, REMOTE_PROJECT_ADD, REMOTE_PROJECT_LIST, REMOTE_PROJECT_REMOVE,
-    REMOTE_SSH_LIST, REMOTE_SSH_LIST_RESULT, REMOTE_SSH_REMOVE, REMOTE_SSH_UPSERT,
-    REMOTE_TERMINAL_CLOSE, REMOTE_TERMINAL_CLOSED, REMOTE_TERMINAL_CREATE, REMOTE_TERMINAL_CREATED,
-    REMOTE_TERMINAL_INPUT, REMOTE_TERMINAL_OUTPUT, REMOTE_TERMINAL_STATUS, REMOTE_TRANSPORT_IROH,
-    REMOTE_TRANSPORT_PING, REMOTE_TRANSPORT_PONG, REMOTE_WORKTREE_CREATE, REMOTE_WORKTREE_LIST,
-    REMOTE_WORKTREE_MERGE, REMOTE_WORKTREE_REMOVE, REMOTE_WORKTREE_UPDATED,
+    REMOTE_MEMORY_EXTRACT, REMOTE_MEMORY_READ, REMOTE_MEMORY_RESULT, REMOTE_PROJECT_ADD,
+    REMOTE_PROJECT_LIST, REMOTE_PROJECT_REMOVE, REMOTE_SSH_LIST, REMOTE_SSH_LIST_RESULT,
+    REMOTE_SSH_REMOVE, REMOTE_SSH_UPSERT, REMOTE_TERMINAL_STATUS, REMOTE_TRANSPORT_PING,
+    REMOTE_TRANSPORT_PONG, REMOTE_WORKTREE_CREATE, REMOTE_WORKTREE_LIST, REMOTE_WORKTREE_MERGE,
+    REMOTE_WORKTREE_REMOVE, REMOTE_WORKTREE_UPDATED,
 };
 use codux_remote_transport::{
-    RemoteHostTransportConfig, RemoteHostTransportHandlers, RemoteTransport,
-    RemoteTransportCandidate, RemoteTransportFactory, WebTunnelTcpConnectRequest,
+    RemoteHostTransportConfig, RemoteHostTransportHandlers, RemoteTransport, RemoteTransportFactory,
 };
 use codux_runtime_core::{
     file::{
@@ -46,9 +43,7 @@ use crate::projects::AgentProjectStore;
 use codux_ai_history::indexer::AIHistoryIndexer;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
-use std::net::IpAddr;
 use std::path::PathBuf;
-use std::str::FromStr;
 use std::sync::{Arc, Mutex};
 
 /// What the agent needs to stand up a host endpoint.
@@ -916,34 +911,6 @@ fn random_token() -> Result<String, String> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-fn authorize_web_tunnel_tcp_connect(
-    pairing: &AgentPairingState,
-    request: WebTunnelTcpConnectRequest,
-) -> Result<(), String> {
-    if !pairing.is_authorized(&request.device_id, &request.device_token) {
-        return Err("device is not authorized".to_string());
-    }
-    if is_forbidden_host(&request.host) {
-        return Err("target is not allowed".to_string());
-    }
-    Ok(())
-}
-
-fn is_forbidden_host(host: &str) -> bool {
-    let host = host.trim_matches(['[', ']']);
-    if let Ok(ip) = IpAddr::from_str(host) {
-        return is_forbidden_ip(ip);
-    }
-    false
-}
-
-fn is_forbidden_ip(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(ip) => ip.octets() == [169, 254, 169, 254],
-        IpAddr::V6(ip) => ip.is_unspecified(),
-    }
-}
-
 /// Connect a host transport with the dispatch handler. Returns the transport
 /// handle and the slot it has been stored in (for replies).
 async fn connect_serving_host(
@@ -1062,12 +1029,7 @@ async fn connect_serving_host(
                     pairing.is_authorized(device_id, device_token)
                 })
             },
-            on_web_tunnel_tcp_connect: {
-                let pairing = pairing.clone();
-                Some(Arc::new(move |request| {
-                    authorize_web_tunnel_tcp_connect(&pairing, request)
-                }))
-            },
+            on_web_tunnel_tcp_connect: None,
             on_log: None,
         },
     )
@@ -1218,19 +1180,9 @@ impl codux_runtime_core::ai_stats::RemoteAICurrentSessionProvider
 /// candidate so a controller can connect.
 pub async fn run_host(cfg: AgentHostConfig) -> Result<(), String> {
     let (host, _slot, pairing, _agent_worktree) = connect_serving_host(&cfg).await?;
-    let web_test = match crate::web_test::start_background() {
-        Ok(server) => Some(server),
-        Err(error) => {
-            eprintln!("Codux web test page disabled: {error}");
-            None
-        }
-    };
     println!("Codux host ready.");
     println!("  device: {}", cfg.name);
     println!("  config: {}", crate::paths::config_path().display());
-    if let Some(server) = &web_test {
-        println!("  web:    http://{}/", server.address);
-    }
     let (node_id, relay) = host.iroh_candidate().unwrap_or_default();
     if !node_id.is_empty() {
         println!("  node:   {node_id}");
@@ -1261,10 +1213,6 @@ pub async fn run_host(cfg: AgentHostConfig) -> Result<(), String> {
         device_name: cfg.name.clone(),
         node_id,
         relay,
-        web_test_url: web_test
-            .as_ref()
-            .map(|server| format!("http://{}/", server.address))
-            .unwrap_or_default(),
     });
     // Serve until the process is terminated.
     std::future::pending::<()>().await;
@@ -1318,451 +1266,6 @@ fn new_agent_pairing_credential() -> Result<AgentPairingCredential, String> {
         code: token.chars().take(6).collect(),
         secret: random_token()?,
     })
-}
-
-/// In-process round trip: stand up the serving host, connect a controller, and
-/// exercise the full file domain (list, mkdir, write, read, delete) end to end.
-/// Proves the headless host actually serves real domains over the transport.
-pub async fn run_serve_smoke_async() -> Result<String, String> {
-    use codux_remote_transport::RemoteControllerTransportConfig;
-    use tokio::sync::mpsc;
-
-    let cfg = AgentHostConfig {
-        host_id: "host-serve-smoke".to_string(),
-        host_token: "token-serve-smoke".to_string(),
-        name: "codux-agent-smoke".to_string(),
-        relay_preset: "global".to_string(),
-        relay_url: "https://relay.example".to_string(),
-        relay_authentication: String::new(),
-    };
-    // Keep the smoke's project store out of the real ~/.codux-agent.
-    let data_dir = std::env::temp_dir().join(format!("codux-agent-data-{}", std::process::id()));
-    // Safe: the smoke sets this before any host/controller task is spawned.
-    unsafe {
-        std::env::set_var("CODUX_AGENT_DATA_DIR", &data_dir);
-    }
-    let (host, _slot, pairing, _agent_worktree) = connect_serving_host(&cfg).await?;
-    let (node_id, relay_url) = host
-        .iroh_candidate()
-        .ok_or_else(|| "iroh host candidate missing".to_string())?;
-
-    // Every reply from the host is forwarded as (type, payload).
-    let (reply_tx, mut reply_rx) = mpsc::unbounded_channel::<(String, Value)>();
-    let device_id = "device-serve-smoke".to_string();
-    let controller_config = RemoteControllerTransportConfig {
-        relay_url: cfg.relay_url.clone(),
-        host_id: cfg.host_id.clone(),
-        device_id: device_id.clone(),
-        device_token: "token-serve-smoke".to_string(),
-        transports: vec![RemoteTransportCandidate {
-            kind: REMOTE_TRANSPORT_IROH.to_string(),
-            url: "https://relay.example/v3".to_string(),
-            node_id,
-            relay_url,
-            ticket: host.iroh_endpoint_ticket().unwrap_or_default(),
-            relay_authentication: String::new(),
-        }],
-    };
-    let controller = RemoteTransportFactory::connect_controller(
-        &controller_config,
-        Arc::new(move |_source: String, data: Vec<u8>| {
-            if let Ok(envelope) = serde_json::from_slice::<Value>(&data)
-                && let Some(kind) = envelope.get("type").and_then(Value::as_str)
-            {
-                let payload = envelope.get("payload").cloned().unwrap_or(Value::Null);
-                let _ = reply_tx.send((kind.to_string(), payload));
-            }
-        }),
-        Arc::new(|_, _| {}),
-        None,
-    )
-    .await?;
-
-    let controller_ref = &controller;
-    let device_ref = &device_id;
-    let request = |kind: &str, payload: Value| -> Result<(), String> {
-        let envelope = json!({ "type": kind, "deviceId": device_ref, "payload": payload });
-        let bytes = serde_json::to_vec(&envelope).map_err(|error| error.to_string())?;
-        if !controller_ref.send(bytes, None) {
-            return Err(format!("controller send failed for {kind}"));
-        }
-        Ok(())
-    };
-    async fn expect(
-        rx: &mut mpsc::UnboundedReceiver<(String, Value)>,
-        want: &str,
-    ) -> Result<Value, String> {
-        loop {
-            let (kind, payload) =
-                tokio::time::timeout(std::time::Duration::from_secs(5), rx.recv())
-                    .await
-                    .map_err(|_| format!("timeout waiting for {want}"))?
-                    .ok_or_else(|| format!("channel closed waiting for {want}"))?;
-            if kind == want {
-                return Ok(payload);
-            }
-            if kind == REMOTE_ERROR {
-                return Err(format!(
-                    "host error while waiting for {want}: {}",
-                    payload.get("message").and_then(Value::as_str).unwrap_or("")
-                ));
-            }
-        }
-    }
-
-    let run = async {
-        let pairing = pairing.active.lock().unwrap().clone();
-        // 0. pairing handshake
-        request(
-            REMOTE_PAIRING_REQUEST,
-            json!({
-                "pairingId": pairing.pairing_id,
-                "code": pairing.code,
-                "secret": pairing.secret,
-                "deviceName": "smoke-controller",
-                "deviceId": device_id,
-            }),
-        )?;
-        let confirmed = expect(&mut reply_rx, REMOTE_PAIRING_CONFIRMED).await?;
-        if confirmed.get("hostId").and_then(Value::as_str) != Some(cfg.host_id.as_str()) {
-            return Err(format!(
-                "pairing.confirmed missing matching hostId: {confirmed}"
-            ));
-        }
-        if confirmed.get("deviceId").and_then(Value::as_str) != Some(device_id.as_str()) {
-            return Err("pairing.confirmed did not echo the device id".to_string());
-        }
-        let device_token = confirmed
-            .get("token")
-            .and_then(Value::as_str)
-            .ok_or_else(|| "pairing.confirmed missing device token".to_string())?;
-        if !controller.set_device_credentials(&device_id, device_token) {
-            return Err("failed to activate paired device credentials".to_string());
-        }
-
-        request(REMOTE_HOST_METRICS, json!({}))?;
-        let metrics = expect(&mut reply_rx, REMOTE_HOST_METRICS).await?;
-        if metrics
-            .get("sampledAtMillis")
-            .and_then(Value::as_u64)
-            .is_none()
-        {
-            return Err(format!(
-                "host.metrics reply missing sampledAtMillis: {metrics}"
-            ));
-        }
-
-        // 1. list
-        request(REMOTE_FILE_LIST, json!({ "purpose": "projectFiles" }))?;
-        let listed = expect(&mut reply_rx, REMOTE_FILE_LIST).await?;
-        if listed.get("entries").is_none() {
-            return Err("file.list reply missing entries".to_string());
-        }
-
-        // 2. mkdir / write / read / delete in a unique temp dir
-        let dir = std::env::temp_dir().join(format!("codux-agent-serve-{}", std::process::id()));
-        let dir = dir.to_string_lossy().to_string();
-        let file = format!("{dir}/probe.txt");
-
-        request(REMOTE_FILE_CREATE_DIRECTORY, json!({ "path": dir }))?;
-        expect(&mut reply_rx, REMOTE_FILE_DIRECTORY_CREATED).await?;
-        if !std::path::Path::new(&dir).is_dir() {
-            return Err("createDirectory did not create the directory".to_string());
-        }
-
-        request(
-            REMOTE_FILE_WRITE,
-            json!({ "path": file, "content": "codux-agent" }),
-        )?;
-        expect(&mut reply_rx, REMOTE_FILE_WRITTEN).await?;
-
-        request(REMOTE_FILE_READ, json!({ "path": file }))?;
-        let read = expect(&mut reply_rx, REMOTE_FILE_READ).await?;
-        if read.get("content").and_then(Value::as_str) != Some("codux-agent") {
-            return Err(format!("file.read returned unexpected content: {read}"));
-        }
-
-        // Binary-safe read over iroh-blobs: the host publishes the bytes and we
-        // fetch the blob by ticket (the cross-device Save-As read path).
-        request(REMOTE_FILE_READ_BLOB, json!({ "path": file }))?;
-        let blob = expect(&mut reply_rx, REMOTE_FILE_BLOB).await?;
-        let ticket = blob
-            .get("ticket")
-            .and_then(Value::as_str)
-            .ok_or_else(|| format!("file.readBlob reply missing ticket: {blob}"))?;
-        let bytes = controller.fetch_blob(ticket).await?;
-        if bytes != b"codux-agent" {
-            return Err(format!(
-                "file.readBlob fetched wrong bytes ({} bytes)",
-                bytes.len()
-            ));
-        }
-
-        // Binary-safe write over iroh-blobs: publish bytes, the host fetches the
-        // blob and writes the file; read it back to confirm.
-        let write_ticket = controller.publish_blob(b"blob-write".to_vec()).await?;
-        request(
-            REMOTE_FILE_WRITE_BLOB,
-            json!({ "directory": dir, "name": "blob.txt", "ticket": write_ticket }),
-        )?;
-        let written = expect(&mut reply_rx, REMOTE_FILE_BYTES_WRITTEN).await?;
-        let written_path = written
-            .get("path")
-            .and_then(Value::as_str)
-            .ok_or_else(|| format!("file.writeBlob reply missing path: {written}"))?
-            .to_string();
-        request(REMOTE_FILE_READ, json!({ "path": written_path }))?;
-        let reread = expect(&mut reply_rx, REMOTE_FILE_READ).await?;
-        if reread.get("content").and_then(Value::as_str) != Some("blob-write") {
-            return Err(format!("file.writeBlob round-trip mismatch: {reread}"));
-        }
-
-        request(REMOTE_FILE_DELETE, json!({ "path": dir }))?;
-        expect(&mut reply_rx, REMOTE_FILE_DELETED).await?;
-        if std::path::Path::new(&dir).exists() {
-            return Err("delete did not remove the directory".to_string());
-        }
-
-        // 3. project domain (add / remove)
-        let project_path = format!("/tmp/codux-agent-project-{}", std::process::id());
-        request(
-            REMOTE_PROJECT_ADD,
-            json!({ "path": project_path, "name": "Smoke" }),
-        )?;
-        let added = expect(&mut reply_rx, REMOTE_PROJECT_LIST).await?;
-        let project_id = added
-            .get("projects")
-            .and_then(Value::as_array)
-            .and_then(|projects| {
-                projects.iter().find(|project| {
-                    project.get("path").and_then(Value::as_str) == Some(project_path.as_str())
-                })
-            })
-            .and_then(|project| project.get("id").and_then(Value::as_str))
-            .ok_or_else(|| "project.add did not register the project".to_string())?
-            .to_string();
-
-        request(REMOTE_PROJECT_REMOVE, json!({ "id": project_id }))?;
-        let removed = expect(&mut reply_rx, REMOTE_PROJECT_LIST).await?;
-        let still_present = removed
-            .get("projects")
-            .and_then(Value::as_array)
-            .map(|projects| {
-                projects.iter().any(|project| {
-                    project.get("path").and_then(Value::as_str) == Some(project_path.as_str())
-                })
-            })
-            .unwrap_or(false);
-        if still_present {
-            return Err("project.remove did not remove the project".to_string());
-        }
-
-        // 4. terminal domain (create -> input -> streamed output -> close)
-        request(
-            REMOTE_TERMINAL_CREATE,
-            json!({ "command": "sh", "cwd": "/tmp" }),
-        )?;
-        let created = expect(&mut reply_rx, REMOTE_TERMINAL_CREATED).await?;
-        let terminal_id = created
-            .get("sessionId")
-            .and_then(Value::as_str)
-            .ok_or_else(|| "terminal.create returned no sessionId".to_string())?
-            .to_string();
-        request(
-            REMOTE_TERMINAL_INPUT,
-            json!({ "sessionId": terminal_id, "data": "printf codux-terminal-ok\n" }),
-        )?;
-        let marker = "codux-terminal-ok";
-        loop {
-            let (kind, payload) =
-                tokio::time::timeout(std::time::Duration::from_secs(8), reply_rx.recv())
-                    .await
-                    .map_err(|_| "timeout waiting for terminal output".to_string())?
-                    .ok_or_else(|| "channel closed waiting for terminal output".to_string())?;
-            if kind == REMOTE_TERMINAL_OUTPUT {
-                let data = payload.get("data").and_then(Value::as_str).unwrap_or("");
-                if data.contains(marker) {
-                    break;
-                }
-            }
-        }
-        request(REMOTE_TERMINAL_CLOSE, json!({ "sessionId": terminal_id }))?;
-        expect(&mut reply_rx, REMOTE_TERMINAL_CLOSED).await?;
-
-        // 5. git domain (status against a fresh temp repo)
-        let repo_dir = std::env::temp_dir().join(format!("codux-agent-git-{}", std::process::id()));
-        let repo_dir = repo_dir.to_string_lossy().to_string();
-        git2::Repository::init(&repo_dir).map_err(|error| error.to_string())?;
-        std::fs::write(format!("{repo_dir}/probe.txt"), "x").map_err(|error| error.to_string())?;
-        request(
-            REMOTE_GIT_STATUS,
-            json!({ "projectId": "p", "projectPath": repo_dir }),
-        )?;
-        let status = expect(&mut reply_rx, REMOTE_GIT_STATUS).await?;
-        if status.get("isRepository").and_then(Value::as_bool) != Some(true) {
-            return Err("git.status did not detect the repository".to_string());
-        }
-        if status.get("untracked").and_then(Value::as_u64).unwrap_or(0) < 1 {
-            return Err("git.status missing the untracked file".to_string());
-        }
-        // git operations via the generic invoke/read: stage → commit → branch → diff
-        request(
-            REMOTE_GIT_INVOKE,
-            json!({ "projectPath": repo_dir, "op": "stage", "args": { "paths": ["probe.txt"] } }),
-        )?;
-        let staged = expect(&mut reply_rx, REMOTE_GIT_STATUS).await?;
-        if staged.get("staged").and_then(Value::as_u64).unwrap_or(0) < 1 {
-            return Err(format!("git stage did not stage the file: {staged}"));
-        }
-        request(
-            REMOTE_GIT_INVOKE,
-            json!({ "projectPath": repo_dir, "op": "commit", "args": { "message": "smoke commit" } }),
-        )?;
-        let committed = expect(&mut reply_rx, REMOTE_GIT_STATUS).await?;
-        if committed.get("staged").and_then(Value::as_u64).unwrap_or(9) != 0 {
-            return Err(format!("git commit did not clean the tree: {committed}"));
-        }
-        // create + checkout a branch (shells out to git)
-        request(
-            REMOTE_GIT_INVOKE,
-            json!({ "projectPath": repo_dir, "op": "create_branch", "args": { "branch": "feature", "checkout": true } }),
-        )?;
-        let branched = expect(&mut reply_rx, REMOTE_GIT_STATUS).await?;
-        if branched.get("branch").and_then(Value::as_str) != Some("feature") {
-            return Err(format!(
-                "git create_branch did not switch branch: {branched}"
-            ));
-        }
-        std::fs::write(format!("{repo_dir}/probe.txt"), "y").map_err(|error| error.to_string())?;
-        request(
-            REMOTE_GIT_READ,
-            json!({ "projectPath": repo_dir, "op": "diff", "args": { "filePath": "probe.txt" } }),
-        )?;
-        let diff = expect(&mut reply_rx, REMOTE_GIT_READ).await?;
-        if diff
-            .pointer("/result/diff")
-            .and_then(Value::as_str)
-            .is_none()
-        {
-            return Err(format!("git read diff missing result: {diff}"));
-        }
-        // worktree list: the repo's main worktree shows up
-        request(
-            REMOTE_WORKTREE_LIST,
-            json!({ "projectId": "p", "projectPath": repo_dir }),
-        )?;
-        let worktrees = expect(&mut reply_rx, REMOTE_WORKTREE_LIST).await?;
-        let base_count = worktrees
-            .get("worktrees")
-            .and_then(Value::as_array)
-            .map(Vec::len)
-            .unwrap_or(0);
-        if base_count == 0 {
-            return Err(format!("worktree.list returned no worktrees: {worktrees}"));
-        }
-        // worktree create → the list grows by one
-        request(
-            REMOTE_WORKTREE_CREATE,
-            json!({ "projectId": "p", "projectPath": repo_dir, "branchName": "smoke-wt" }),
-        )?;
-        let created = expect(&mut reply_rx, REMOTE_WORKTREE_UPDATED).await?;
-        if created
-            .get("worktrees")
-            .and_then(Value::as_array)
-            .map(Vec::len)
-            .unwrap_or(0)
-            <= base_count
-        {
-            return Err(format!("worktree.create did not add a worktree: {created}"));
-        }
-        let _ = std::fs::remove_dir_all(&repo_dir);
-
-        // 6. ai stats domain (single-reply usage snapshot for a project)
-        let stats_project = format!("/tmp/codux-agent-ai-{}", std::process::id());
-        request(
-            REMOTE_PROJECT_ADD,
-            json!({ "path": stats_project, "name": "AI" }),
-        )?;
-        let added = expect(&mut reply_rx, REMOTE_PROJECT_LIST).await?;
-        let stats_project_id = added
-            .get("projects")
-            .and_then(Value::as_array)
-            .and_then(|projects| {
-                projects.iter().find(|project| {
-                    project.get("path").and_then(Value::as_str) == Some(stats_project.as_str())
-                })
-            })
-            .and_then(|project| project.get("id").and_then(Value::as_str))
-            .ok_or_else(|| "project.add did not register the AI project".to_string())?
-            .to_string();
-        request(REMOTE_AI_STATS, json!({ "projectId": stats_project_id }))?;
-        let stats = expect(&mut reply_rx, REMOTE_AI_STATS).await?;
-        if stats.get("projectId").and_then(Value::as_str) != Some(stats_project_id.as_str()) {
-            return Err(format!(
-                "ai.stats reply missing matching projectId: {stats}"
-            ));
-        }
-        if stats.get("sessions").and_then(Value::as_array).is_none() {
-            return Err("ai.stats reply missing sessions array".to_string());
-        }
-
-        // ai.state: full AIHistoryProjectState for a desktop controller
-        request(
-            REMOTE_AI_STATE,
-            json!({ "projectId": "p", "projectName": "AI", "projectPath": stats_project }),
-        )?;
-        let state = expect(&mut reply_rx, REMOTE_AI_STATE).await?;
-        if state.get("projectId").and_then(Value::as_str) != Some("p") {
-            return Err(format!(
-                "ai.state reply missing matching projectId: {state}"
-            ));
-        }
-
-        // memory.read: the host runs the codux-memory engine against its store.
-        request(
-            REMOTE_MEMORY_READ,
-            json!({ "op": "summary", "projectPath": stats_project }),
-        )?;
-        let memory = expect(&mut reply_rx, REMOTE_MEMORY_RESULT).await?;
-        if memory.get("op").and_then(Value::as_str) != Some("summary") {
-            return Err(format!("memory.read reply missing op: {memory}"));
-        }
-        if memory.get("result").is_none() {
-            return Err(format!("memory.read reply missing result: {memory}"));
-        }
-
-        // memory.extract: run an extraction pass. With no provider configured and
-        // no indexed sessions, the engine processes an empty queue and returns a
-        // status — exercising the async write path end to end without an LLM.
-        request(
-            REMOTE_MEMORY_EXTRACT,
-            json!({ "config": {}, "outputLocale": "en" }),
-        )?;
-        let extract = expect(&mut reply_rx, REMOTE_MEMORY_RESULT).await?;
-        if extract.get("op").and_then(Value::as_str) != Some("extract") {
-            return Err(format!("memory.extract reply missing op: {extract}"));
-        }
-
-        // ai.session: the host runs the codux-ai-sessions engine. An unknown
-        // detail request must return a correlated protocol error.
-        request(
-            REMOTE_AI_SESSION,
-            json!({ "op": "detail", "projectPath": stats_project, "sessionId": "none" }),
-        )?;
-        let session = expect(&mut reply_rx, REMOTE_ERROR).await?;
-        if session.get("message").and_then(Value::as_str) != Some("Session not found.") {
-            return Err(format!("ai.session reply missing error: {session}"));
-        }
-
-        Ok::<(), String>(())
-    };
-    let result = run.await;
-
-    host.shutdown().await;
-    controller.shutdown().await;
-    let _ = std::fs::remove_dir_all(&data_dir);
-    result?;
-    Ok("codux-agent-serve-ok\npairing + file (+blob) + project + terminal + git + ai + memory (read+extract) + ai-session domains verified".to_string())
 }
 
 #[cfg(test)]

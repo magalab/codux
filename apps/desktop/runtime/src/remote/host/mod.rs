@@ -13,8 +13,7 @@ use super::protocol::{
     REMOTE_PROJECT_REMOVE, REMOTE_PROJECT_SELECT, REMOTE_PROJECT_SELECTED, REMOTE_PROJECT_UPDATED,
     REMOTE_RESOURCE_AI_STATS, REMOTE_RESOURCE_GIT_STATUS, REMOTE_RESOURCE_PROJECTS,
     REMOTE_RESOURCE_SUBSCRIBE, REMOTE_RESOURCE_TERMINALS, REMOTE_RESOURCE_UNSUBSCRIBE,
-    REMOTE_RESOURCE_WORKTREES, REMOTE_SSH_LIST, REMOTE_SSH_LIST_RESULT, REMOTE_SSH_REMOVE,
-    REMOTE_SSH_UPSERT, REMOTE_TERMINAL_BUFFER_MAX_CHARS, REMOTE_TERMINAL_CLOSED,
+    REMOTE_RESOURCE_WORKTREES, REMOTE_TERMINAL_BUFFER_MAX_CHARS, REMOTE_TERMINAL_CLOSED,
     REMOTE_TERMINAL_CREATED, REMOTE_TERMINAL_INPUT_ACK, REMOTE_TERMINAL_LIST,
     REMOTE_TERMINAL_OUTPUT, REMOTE_TERMINAL_STATUS, REMOTE_TERMINAL_UPLOADED,
     REMOTE_TERMINAL_VIEWPORT_STATE, REMOTE_TRANSPORT_PING, REMOTE_TRANSPORT_PONG,
@@ -184,7 +183,6 @@ mod memory;
 mod pairing;
 mod projects;
 mod send;
-mod ssh;
 mod terminal_buffer;
 mod terminal_dispatch;
 mod terminal_state;
@@ -611,9 +609,6 @@ impl RemoteHostRuntime {
             REMOTE_AI_SESSION => self.handle_ai_session(&envelope),
             REMOTE_MEMORY_READ => self.handle_memory_read(&envelope),
             REMOTE_MEMORY_EXTRACT => self.handle_memory_extract(&envelope),
-            REMOTE_SSH_LIST => self.handle_ssh_list(&envelope),
-            REMOTE_SSH_UPSERT => self.handle_ssh_upsert(&envelope),
-            REMOTE_SSH_REMOVE => self.handle_ssh_remove(&envelope),
             REMOTE_TRANSPORT_PING => {
                 self.send_plain(
                     REMOTE_TRANSPORT_PONG,

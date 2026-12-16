@@ -8,10 +8,6 @@ impl SettingsService {
         self.update_string("themeColor", sanitize_theme_color(theme_color))
     }
 
-    pub fn set_icon_style(&self, icon_style: &str) -> Result<SettingsSummary, String> {
-        self.update_string("iconStyle", sanitize_icon_style(icon_style))
-    }
-
     pub fn set_window_style(&self, window_style: &str) -> Result<SettingsSummary, String> {
         self.update_string("windowStyle", sanitize_window_style(window_style))
     }
@@ -40,15 +36,5 @@ impl SettingsService {
             "Blue",
         );
         self.update_string("themeColor", next.to_string())
-    }
-
-    pub fn cycle_icon_style(&self) -> Result<SettingsSummary, String> {
-        let current = self.summary().icon_style;
-        let next = next_string_option(
-            &current,
-            &["default", "cobalt", "sunset", "forest"],
-            "default",
-        );
-        self.update_string("iconStyle", next.to_string())
     }
 }

@@ -298,6 +298,26 @@ fn summary_from_raw(raw: &Map<String, Value>) -> SettingsSummary {
             .and_then(Value::as_str)
             .map(|value| numeric_string(value, 3, 1, 86_400).to_string())
             .unwrap_or(defaults.developer_refresh),
+        custom_open_applications: raw
+            .get("customOpenApplications")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|item| {
+                        serde_json::from_value::<crate::project_open::CustomOpenApplication>(
+                            item.clone(),
+                        )
+                        .ok()
+                    })
+                    .filter(|item| {
+                        !item.id.trim().is_empty()
+                            && !item.label.trim().is_empty()
+                            && !item.path.trim().is_empty()
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
         shortcuts: raw
             .get("shortcuts")
             .and_then(Value::as_object)

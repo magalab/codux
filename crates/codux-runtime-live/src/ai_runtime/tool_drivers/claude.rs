@@ -8,9 +8,9 @@ use crate::ai_runtime::{
 
 pub const DRIVER: AIRuntimeToolDriver = AIRuntimeToolDriver {
     id: "claude",
-    aliases: &["claude", "claude-code", "reclaude"],
-    process_names: &["claude", "claude-code", "reclaude"],
-    wrapper_bins: &["claude", "claude-code", "reclaude"],
+    aliases: &["claude", "claude-code"],
+    process_names: &["claude", "claude-code"],
+    wrapper_bins: &["claude", "claude-code"],
     initial_prompt_args: &[],
     liveness_from_process: false,
     screen_starts_idle: false,

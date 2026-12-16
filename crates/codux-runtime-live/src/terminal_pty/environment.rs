@@ -156,21 +156,7 @@ pub fn terminal_environment(
             "DMUX_APP_SUPPORT_ROOT".to_string(),
             support_dir.display().to_string(),
         );
-        values.insert(
-            "CODUX_SSH_PROFILES_FILE".to_string(),
-            support_dir.join("ssh_profiles.json").display().to_string(),
-        );
-        values.insert(
-            "CODUX_DB_PROFILES_FILE".to_string(),
-            support_dir.join("db_profiles.json").display().to_string(),
-        );
     }
-    let root_project_id = context
-        .map(|context| context.root_project_id.clone())
-        .or_else(|| config.project_id.clone())
-        .filter(|value| !value.trim().is_empty())
-        .unwrap_or_else(|| project_id.clone());
-    values.insert("CODUX_DB_PROJECT_ID".to_string(), root_project_id);
     if let Some(path) = config
         .tool_permissions_file
         .as_ref()

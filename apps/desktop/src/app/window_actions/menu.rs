@@ -178,12 +178,6 @@ impl CoduxApp {
             }
         );
         register!(
-            native_menu::OpenSshPanel,
-            |app: &mut CoduxApp, window: &mut Window, cx: &mut Context<CoduxApp>| {
-                app.toggle_assistant_panel(AssistantPanel::Ssh, window, cx)
-            }
-        );
-        register!(
             native_menu::CreateSplit,
             |app: &mut CoduxApp, window: &mut Window, cx: &mut Context<CoduxApp>| {
                 app.split_terminal(window, cx)

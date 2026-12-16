@@ -317,39 +317,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn canonicalizes_runtime_tool_aliases() {
-        assert_eq!(canonical_tool_name("claude-code"), Some("claude"));
-        assert_eq!(canonical_tool_name("reclaude"), Some("claude"));
-        assert_eq!(canonical_tool_name("agy"), Some("agy"));
-        assert_eq!(canonical_tool_name("omp"), Some("omp"));
-        assert_eq!(canonical_tool_name("codewhale"), Some("codewhale"));
-        assert_eq!(canonical_tool_name("kimi-code"), Some("kimi"));
-        assert_eq!(canonical_tool_name("mimo"), Some("mimo"));
-        assert_eq!(canonical_tool_name("codex"), Some("codex"));
-        assert_eq!(canonical_tool_name("kiro"), Some("kiro"));
-        assert_eq!(canonical_tool_name("kiro-cli"), Some("kiro"));
-        assert_eq!(canonical_command_tool_name("kiro"), None);
-        assert_eq!(canonical_command_tool_name("kiro-cli"), Some("kiro"));
-        assert_eq!(canonical_process_tool_name("kiro-cli-chat"), Some("kiro"));
-    }
-
-    #[test]
-    fn initial_prompt_commands_use_driver_metadata() {
-        assert_eq!(
-            initial_prompt_command("codex", "$(cat prompt)"),
-            Some("codex $(cat prompt)".to_string())
-        );
-        assert_eq!(
-            initial_prompt_command("opencode", "$(cat prompt)"),
-            Some("opencode run $(cat prompt)".to_string())
-        );
-        assert_eq!(
-            initial_prompt_command("mimo", "$(cat prompt)"),
-            Some("mimo run $(cat prompt)".to_string())
-        );
-    }
-
-    #[test]
     fn agent_worktree_launch_requests_autonomous_permissions() {
         let launch = initial_prompt_launch("codex", std::path::Path::new("/tmp/prompt.txt"))
             .expect("codex launch");
@@ -357,13 +324,6 @@ mod tests {
             launch.env.get("CODUX_AGENT_WORKTREE_AUTONOMOUS"),
             Some(&"1".to_string())
         );
-    }
-
-    #[test]
-    fn codewhale_driver_registers_realtime_probe() {
-        let driver = runtime_tool_driver("codewhale").expect("codewhale driver");
-        assert_eq!(driver.id, "codewhale");
-        assert!(driver.probe.is_some());
     }
 
     #[test]
@@ -378,120 +338,6 @@ mod tests {
                 driver.id
             );
         }
-    }
-
-    #[test]
-    fn opencode_and_mimo_monitor_database_and_session_map_file() {
-        let opencode_paths = runtime_resource_paths(&session_for_tool("opencode"))
-            .into_iter()
-            .map(|path| path.display().to_string())
-            .collect::<Vec<_>>();
-        assert!(
-            opencode_paths
-                .iter()
-                .any(|path| path.ends_with(".local/share/opencode/opencode.db")),
-            "opencode should monitor opencode.db"
-        );
-        assert!(
-            opencode_paths
-                .iter()
-                .any(|path| path.ends_with(".local/share/opencode/opencode.db-wal")),
-            "opencode should monitor opencode.db WAL writes"
-        );
-        assert!(
-            opencode_paths
-                .iter()
-                .any(|path| path.ends_with(".local/share/opencode/opencode-local.db")),
-            "opencode should monitor current upstream local channel db"
-        );
-        assert!(
-            opencode_paths
-                .iter()
-                .any(|path| path.ends_with("opencode-session-map/opencode-session-terminal-1.json")),
-            "opencode should monitor its exact session map file"
-        );
-        assert!(
-            !opencode_paths
-                .iter()
-                .any(|path| path.ends_with("opencode-session-map")),
-            "opencode should not monitor broad session-map directories"
-        );
-
-        let mimo_paths = runtime_resource_paths(&session_for_tool("mimo"))
-            .into_iter()
-            .map(|path| path.display().to_string())
-            .collect::<Vec<_>>();
-        assert!(
-            mimo_paths
-                .iter()
-                .any(|path| path.ends_with(".local/share/mimocode/mimocode.db")),
-            "mimo should monitor mimocode.db"
-        );
-        assert!(
-            mimo_paths
-                .iter()
-                .any(|path| path.ends_with(".local/share/mimocode/mimocode.db-wal")),
-            "mimo should monitor mimocode.db WAL writes"
-        );
-        assert!(
-            mimo_paths
-                .iter()
-                .any(|path| path.ends_with(".local/share/mimocode/mimocode-local.db")),
-            "mimo should monitor current upstream local channel db"
-        );
-        assert!(
-            mimo_paths
-                .iter()
-                .any(|path| path.ends_with("opencode-session-map/opencode-session-terminal-1.json")),
-            "mimo should monitor its exact plugin session map file"
-        );
-        assert!(
-            !mimo_paths
-                .iter()
-                .any(|path| path.ends_with(".local/share/opencode/opencode.db")),
-            "mimo should not monitor opencode.db"
-        );
-    }
-
-    #[test]
-    fn kiro_monitors_current_session_files_after_session_id_resolves() {
-        let paths = runtime_resource_paths(&session_for_tool("kiro-cli"))
-            .into_iter()
-            .map(|path| path.display().to_string())
-            .collect::<Vec<_>>();
-        assert!(
-            paths
-                .iter()
-                .any(|path| path.ends_with(".kiro/sessions/cli/session-1.json"))
-        );
-        assert!(
-            paths
-                .iter()
-                .any(|path| path.ends_with(".kiro/sessions/cli/session-1.jsonl"))
-        );
-        assert!(!paths.iter().any(|path| path.ends_with("data.sqlite3")));
-        assert!(
-            !paths
-                .iter()
-                .any(|path| path.ends_with(".kiro/sessions/cli"))
-        );
-    }
-
-    #[test]
-    fn kiro_monitors_session_directory_before_session_id_resolves() {
-        let session = AISessionSnapshot {
-            ai_session_id: None,
-            ..session_for_tool("kiro-cli")
-        };
-        let paths = runtime_resource_paths(&session)
-            .into_iter()
-            .map(|path| path.display().to_string())
-            .collect::<Vec<_>>();
-        assert!(
-            paths
-                .iter()
-                .any(|path| path.ends_with(".kiro/sessions/cli"))
-        );
     }
 
     #[test]
@@ -510,91 +356,10 @@ mod tests {
     }
 
     #[test]
-    fn codewhale_driver_monitors_current_session_files_only() {
-        let root =
-            std::env::temp_dir().join(format!("codux-codewhale-driver-{}", uuid::Uuid::new_v4()));
-        let old_home = std::env::var_os("CODEWHALE_HOME");
-        let sessions = root.join("sessions");
-        std::fs::create_dir_all(&sessions).unwrap();
-        std::fs::write(sessions.join("thread-1.json"), "{}").unwrap();
-        std::fs::write(sessions.join("thread-2.json"), "{}").unwrap();
-        unsafe {
-            std::env::set_var("CODEWHALE_HOME", &root);
-        }
-        let session = AISessionSnapshot {
-            tool: "codewhale".to_string(),
-            ai_session_id: Some("thread-1".to_string()),
-            ..session_for_tool("codewhale")
-        };
-
-        let paths = runtime_resource_paths(&session)
-            .into_iter()
-            .map(|path| path.display().to_string())
-            .collect::<Vec<_>>();
-        assert!(
-            paths
-                .iter()
-                .any(|path| path.ends_with(".json") && path.ends_with("thread-1.json"))
-        );
-        assert!(!paths.iter().any(|path| path.ends_with("thread-2.json")));
-        assert!(!paths.iter().any(|path| path.ends_with("state.db")));
-        assert!(!paths.iter().any(|path| path.contains("/runtime/")));
-
-        restore_env("CODEWHALE_HOME", old_home);
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    #[test]
     fn agy_driver_registers_realtime_probe() {
         let driver = runtime_tool_driver("agy").expect("agy driver");
         assert_eq!(driver.id, "agy");
         assert!(driver.probe.is_some());
-    }
-
-    #[test]
-    fn launch_driver_config_keeps_memory_injection_per_driver() {
-        let config = ai_runtime_tool_launch_driver_config();
-        let codex = config.tools.iter().find(|tool| tool.id == "codex").unwrap();
-        let claude = config
-            .tools
-            .iter()
-            .find(|tool| tool.id == "claude")
-            .unwrap();
-        let codewhale = config
-            .tools
-            .iter()
-            .find(|tool| tool.id == "codewhale")
-            .unwrap();
-        let kimi = config.tools.iter().find(|tool| tool.id == "kimi").unwrap();
-        let omp = config.tools.iter().find(|tool| tool.id == "omp").unwrap();
-
-        assert_eq!(
-            codex.memory_injection,
-            AIRuntimeMemoryInjectionDriver::CodexDeveloperInstructions
-        );
-        assert_eq!(
-            claude.memory_injection,
-            AIRuntimeMemoryInjectionDriver::AppendSystemPrompt
-        );
-        assert_eq!(
-            codewhale.memory_injection,
-            AIRuntimeMemoryInjectionDriver::None
-        );
-        assert_eq!(kimi.memory_injection, AIRuntimeMemoryInjectionDriver::None);
-        assert_eq!(
-            omp.memory_injection,
-            AIRuntimeMemoryInjectionDriver::AppendSystemPrompt
-        );
-        assert!(
-            codewhale
-                .lifecycle_hooks
-                .iter()
-                .any(|hook| hook.event_key == "turn_end" && hook.action == "codewhale-turn-end")
-        );
-        assert_eq!(
-            codewhale.lifecycle_hook_format,
-            AIRuntimeLifecycleHookFormat::CodeWhaleToml
-        );
     }
 
     #[test]

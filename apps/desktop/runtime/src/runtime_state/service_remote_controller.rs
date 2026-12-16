@@ -25,44 +25,6 @@ impl RuntimeService {
         self.remote_controllers.drain_disconnected_devices()
     }
 
-    pub fn open_host_browser_url(
-        &self,
-        device_id: &str,
-        target_url: &str,
-    ) -> Result<crate::host_browser::HostBrowserOpenResult, String> {
-        let controller = self.remote_controllers.controller_for(device_id)?;
-        let saved = self
-            .remote_controllers
-            .saved_hosts()
-            .into_iter()
-            .find(|host| host.device_id == device_id)
-            .ok_or_else(|| format!("No saved remote host for device {device_id}."))?;
-        self.host_browser_proxy.open(
-            saved.device_id,
-            saved.device_token,
-            target_url,
-            controller as std::sync::Arc<dyn crate::host_browser::HostBrowserController>,
-        )
-    }
-
-    pub fn open_host_browser_session(
-        &self,
-        device_id: &str,
-    ) -> Result<crate::host_browser::HostBrowserOpenResult, String> {
-        let controller = self.remote_controllers.controller_for(device_id)?;
-        let saved = self
-            .remote_controllers
-            .saved_hosts()
-            .into_iter()
-            .find(|host| host.device_id == device_id)
-            .ok_or_else(|| format!("No saved remote host for device {device_id}."))?;
-        self.host_browser_proxy.open_session(
-            saved.device_id,
-            saved.device_token,
-            controller as std::sync::Arc<dyn crate::host_browser::HostBrowserController>,
-        )
-    }
-
     /// Pair with a remote host from a pasted `codux://pair` ticket, persist it,
     /// and cache the live connection.
     pub fn pair_remote_host(

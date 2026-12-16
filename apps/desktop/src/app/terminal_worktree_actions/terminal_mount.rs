@@ -523,25 +523,6 @@ impl CoduxApp {
     }
 
     pub(in crate::app) fn open_terminal_web_link(&mut self, url: String, cx: &mut Context<Self>) {
-        let remote_device = self
-            .state
-            .selected_project
-            .as_ref()
-            .and_then(|project| project.remote_device_id().map(str::to_string));
-        if let Some(device_id) = remote_device {
-            let locale = locale_from_language_setting(&self.state.settings.language);
-            self.open_remote_project_web_url(
-                device_id,
-                url,
-                translate(
-                    &locale,
-                    "workspace.web_tunnel.open_failed",
-                    "Open Web Tunnel Failed",
-                ),
-                cx,
-            );
-            return;
-        }
         if let Err(error) = self.runtime_service.open_url(&url) {
             self.status_message = "failed to open link".to_string();
             self.show_system_error_alert("Open Link Failed".to_string(), error, cx);

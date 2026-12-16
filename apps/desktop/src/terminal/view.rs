@@ -770,7 +770,7 @@ impl TerminalView {
         {
             if let Some(opener) = self.link_opener.clone() {
                 opener(link.url.clone(), window, cx);
-            } else if let Err(error) = codux_runtime::app_commands::app_open_url(link.url.clone()) {
+            } else if let Err(error) = codux_runtime::app_info::open_url(&link.url) {
                 eprintln!("failed to open terminal link {}: {error}", link.url);
             }
             self.hover_link = Some(link);

@@ -1,10 +1,5 @@
-static POWER_MANAGER: OnceLock<Arc<PowerManager>> = OnceLock::new();
 static AI_RUNTIME_BRIDGE: OnceLock<Arc<AIRuntimeBridge>> = OnceLock::new();
 static TERMINAL_MANAGER: OnceLock<Arc<TerminalManager>> = OnceLock::new();
-
-fn shared_power_manager() -> Arc<PowerManager> {
-    Arc::clone(POWER_MANAGER.get_or_init(|| Arc::new(PowerManager::default())))
-}
 
 fn shared_ai_runtime_bridge() -> Arc<AIRuntimeBridge> {
     Arc::clone(AI_RUNTIME_BRIDGE.get_or_init(|| Arc::new(AIRuntimeBridge::new())))
@@ -153,11 +148,9 @@ impl RuntimeService {
             hosted_runtime_events,
             hosted_terminal_layout_generation,
             git_cancels: Arc::new(Mutex::new(HashMap::new())),
-            power_manager: shared_power_manager(),
             remote_host,
             remote_controllers: Arc::new(crate::remote::RemoteControllerManager::new(support_dir)),
             wsl_runtimes: Arc::new(wsl_runtimes),
-            host_browser_proxy: Arc::new(crate::host_browser::HostBrowserProxy::new()),
         }
     }
 }

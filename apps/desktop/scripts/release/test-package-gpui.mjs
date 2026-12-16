@@ -47,13 +47,7 @@ try {
     "scripts/shell-hooks/zsh/.zshrc",
     "scripts/wrappers/tool-wrapper.sh",
     "scripts/wrappers/dmux-ai-state.sh",
-    "scripts/wrappers/codux-ssh.ps1",
-    "scripts/wrappers/codux-db.ps1",
     "scripts/wrappers/bin/codex",
-    "scripts/wrappers/bin/codux-ssh",
-    "scripts/wrappers/bin/codux-ssh.ps1",
-    "scripts/wrappers/bin/codux-db",
-    "scripts/wrappers/bin/codux-db.ps1",
   ]) {
     assert.equal(fs.existsSync(path.join(runtimeRoot, relativePath)), true, `${relativePath} should be packaged`);
   }

@@ -28,8 +28,6 @@ pub(in crate::app) enum FilePickerTarget {
         source_path: String,
         runtime_target: ProjectRuntimeTarget,
     },
-    /// SSH profile editor: choose the private key file path.
-    SshPrivateKeyPath,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,8 +45,6 @@ pub(in crate::app) enum AppWindowMode {
     Settings,
     ProjectEditor,
     WorktreeCreator,
-    SshProfileEditor,
-    DbProfileEditor,
     FilePicker,
 }
 
