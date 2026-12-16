@@ -42,7 +42,8 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       channel: ${{ steps.meta.outputs.channel }}
       source_ref: ${{ steps.ref.outputs.source_ref }}
-      macos_formal: ${{ github.event_name == 'workflow_dispatch' && inputs.macos_formal == true && 'true' || 'false' }}
+      macos_formal: ${{ steps.ref.outputs.macos_formal }}
+      matrix: ${{ steps.ref.outputs.matrix }}
     env:
       SOURCE_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     steps:
@@ -54,7 +55,16 @@ jobs:
       - name: Resolve source ref
         id: ref
         shell: bash
-        run: echo "source_ref=${SOURCE_REF}" >> "$GITHUB_OUTPUT"
+        env:
+          MACOS_FORMAL: ${{ github.event_name == 'workflow_dispatch' && inputs.macos_formal == true && 'true' || 'false' }}
+        run: |
+          echo "source_ref=${SOURCE_REF}" >> "$GITHUB_OUTPUT"
+          echo "macos_formal=${MACOS_FORMAL}" >> "$GITHUB_OUTPUT"
+          if [[ "${MACOS_FORMAL}" == "true" ]]; then
+            echo 'matrix={"include":[{"id":"macos-aarch64","os":"macos-15","target":"aarch64-apple-darwin"},{"id":"macos-x86_64","os":"macos-15","target":"x86_64-apple-darwin"}]}' >> "$GITHUB_OUTPUT"
+          else
+            echo 'matrix={"include":[{"id":"macos-aarch64","os":"macos-15","target":"aarch64-apple-darwin"},{"id":"macos-x86_64","os":"macos-15","target":"x86_64-apple-darwin"},{"id":"windows-x86_64","os":"windows-latest","target":"x86_64-pc-windows-msvc"}]}' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -82,20 +92,9 @@ jobs:
     needs: metadata
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - id: macos-aarch64
-            os: macos-26
-            target: aarch64-apple-darwin
-          - id: macos-x86_64
-            os: macos-26
-            target: x86_64-apple-darwin
-          - id: windows-x86_64
-            os: windows-latest
-            target: x86_64-pc-windows-msvc
+      matrix: ${{ fromJson(needs.metadata.outputs.matrix) }}
 
     runs-on: ${{ matrix.os }}
-    if: ${{ needs.metadata.outputs.macos_formal != 'true' || startsWith(matrix.id, 'macos-') }}
     env:
       CARGO_BUILD_TARGET: ${{ matrix.target }}
 
@@ -182,20 +181,9 @@ jobs:
       - build
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - id: macos-aarch64
-            os: macos-26
-            target: aarch64-apple-darwin
-          - id: macos-x86_64
-            os: macos-26
-            target: x86_64-apple-darwin
-          - id: windows-x86_64
-            os: windows-latest
-            target: x86_64-pc-windows-msvc
+      matrix: ${{ fromJson(needs.metadata.outputs.matrix) }}
 
     runs-on: ${{ matrix.os }}
-    if: ${{ needs.metadata.outputs.macos_formal != 'true' || startsWith(matrix.id, 'macos-') }}
     env:
       CARGO_BUILD_TARGET: ${{ matrix.target }}
       RELEASE_BUILD_ID: ${{ matrix.id }}
