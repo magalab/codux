@@ -224,26 +224,26 @@ extension _HomePageActions on HomeController {
       _applyState(() => _status = _t('terminal.createOrSelectFirst'));
       return;
     }
-    final result = await FilePicker.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: source == TerminalUploadSource.image
           ? FileType.image
           : FileType.any,
-      allowMultiple: false,
-      withData: true,
     );
-    final files = result?.files;
-    final picked = files == null || files.isEmpty ? null : files.single;
     CoduxLog.info(
       '[codux-flutter-upload] picker result selected=${picked != null} source=$source',
     );
     if (picked == null) return;
-    if (picked.size > 20 * 1024 * 1024) {
+    final pickedSize = await picked.length();
+    if (pickedSize != null && pickedSize > 20 * 1024 * 1024) {
       _showSnack(_t('upload.fileTooLarge'));
       return;
     }
-    final bytes =
-        picked.bytes ??
-        (picked.path == null ? null : await File(picked.path!).readAsBytes());
+    Uint8List? bytes;
+    try {
+      bytes = await picked.readAsBytes();
+    } catch (_) {
+      bytes = null;
+    }
     if (bytes == null) {
       _showSnack(_t('upload.fileReadFailed'));
       return;

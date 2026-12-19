@@ -899,36 +899,21 @@ class _FooterActionButton extends StatelessWidget {
 }
 
 class _ToolCard extends StatelessWidget {
-  const _ToolCard({
-    required this.child,
-    this.selected = false,
-    this.onTap,
-  });
+  const _ToolCard({required this.child});
 
   final Widget child;
-  final bool selected;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final content = AnimatedContainer(
+    return AnimatedContainer(
       duration: const Duration(milliseconds: 120),
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: selected ? PadColors.cardActive : PadColors.card,
+        color: PadColors.card,
         borderRadius: BorderRadius.circular(10),
       ),
       child: child,
-    );
-    if (onTap == null) return content;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: content,
-      ),
     );
   }
 }
@@ -938,21 +923,17 @@ class _MiniActionButton extends StatelessWidget {
     required this.icon,
     required this.label,
     this.onTap,
-    this.danger = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
-  final bool danger;
 
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
     final color = !enabled
         ? PadColors.textSubtle
-        : danger
-        ? PadColors.danger
         : Theme.of(context).colorScheme.secondary;
     return InkWell(
       onTap: onTap,
@@ -986,11 +967,10 @@ class _MiniActionButton extends StatelessWidget {
 
 /// Tappable icon button used in the git panel header (sync / branch menu).
 class _GitHeaderButton extends StatelessWidget {
-  const _GitHeaderButton({required this.icon, required this.onTap, this.color});
+  const _GitHeaderButton({required this.icon, required this.onTap});
 
   final IconData icon;
   final VoidCallback onTap;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -1003,7 +983,7 @@ class _GitHeaderButton extends StatelessWidget {
         child: SizedBox(
           width: 32,
           height: 32,
-          child: Icon(icon, size: 18, color: color ?? PadColors.textSubtle),
+          child: Icon(icon, size: 18, color: PadColors.textSubtle),
         ),
       ),
     );

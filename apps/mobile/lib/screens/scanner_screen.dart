@@ -101,8 +101,8 @@ class _ScannerScreenState extends State<ScannerScreen>
     }
     final noCodeMessage = AppPreferences.of(context).t('pair.importNoCode');
     try {
-      final result = await FilePicker.pickFiles(type: FileType.image);
-      final path = result?.files.firstOrNull?.path;
+      final picked = await FilePicker.pickFile(type: FileType.image);
+      final path = picked?.path;
       if (path == null) return;
       final capture = await _controller.analyzeImage(path);
       final value = capture?.barcodes.firstOrNull?.rawValue?.trim();
